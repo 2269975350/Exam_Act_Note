@@ -1350,15 +1350,35 @@ $$\\operatorname{minimize} \\sum_{k=1}^{K} \\frac{1}{|C_k|} \\sum_{i,i'\\in C_k}
 `
       },
       {
-        heading: '18.2 层次聚类',
+        heading: '18.2 层次聚类（hierarchical clustering）',
         content: `
+<p>通常采用<strong>自底向上（Bottom-up / Agglomerative）</strong>凝聚策略：初始时每个观测各自成簇（共 $n$ 个簇），每一步合并相异度最小的两个簇，直至所有观测合并为一个大簇，形成树状图（Dendrogram）。</p>
+
 <p>簇间距离（linkage）的定义方式：</p>
 <ul>
-  <li><strong>Complete linkage（完全连接）</strong>：簇间最大距离</li>
-  <li><strong>Single linkage（单连接）</strong>：簇间最小距离</li>
-  <li><strong>Average linkage（平均连接）</strong>：簇间平均距离</li>
-  <li>补充：<strong>Ward's linkage（沃德法）</strong>：使合并后簇内平方和增量最小的连接方式</li>
+  <li><strong>Complete linkage（完全连接）</strong>：两簇所有观测对间的<strong>最大距离</strong>（倾向生成紧凑、大小较均衡的簇）</li>
+  <li><strong>Single linkage（单连接）</strong>：两簇所有观测对间的<strong>最小距离</strong>（易产生“链条效应”，形成细长松散簇）</li>
+  <li><strong>Average linkage（平均连接）</strong>：两簇所有观测对间的<strong>平均距离</strong>（介于完全连接与单连接之间）</li>
+  <li><strong>Centroid linkage（质心连接）</strong>：两簇质心间的距离（可能出现<strong>倒置 inversion</strong>，即后一步合并高度反而低于前一步，使树状图产生交叉而难以解读）</li>
+  <li>补充：<strong>Ward's linkage（沃德法）</strong>：使合并后簇内平方和增量最小的连接方式（与 K-means 目标同源，倾向生成规模与方差均衡的紧凑簇）</li>
 </ul>
+
+<h4>Hierarchical clustering 补充要点</h4>
+<ul>
+  <li><strong>$K$ 无需预先指定</strong>：一次算法输出完整层次结构，可在树状图任意垂直高度水平切割以得到所需的簇数 $K$（切割越低簇越多、簇内越同质；切割越高簇越少）。</li>
+  <li><strong>树状图（Dendrogram）的生成与解读</strong>：每次合并的高度（Merge Height）即为当时两簇间的相异度；两个观测<strong>越早（在越低高度）融合到同一分支</strong>，彼此越相似。</li>
+  <li><strong>相异度度量（Dissimilarity Measure）的选择</strong>：
+    <ul>
+      <li><strong>欧氏距离（Euclidean distance）</strong>：关注观测在各特征上的<strong>绝对数值大小</strong>差异。</li>
+      <li><strong>基于相关性的距离（Correlation-based distance）</strong>：关注观测跨各变量的<strong>变化趋势/轮廓形状（profile）</strong>是否一致；即使观测的绝对量级相差很大，只要变化模式同向同步，相关性距离就很小。</li>
+    </ul>
+  </li>
+  <li><strong>结果唯一但不可逆</strong>：给定距离度量与 linkage 后结果确定（不像 K-means 依赖随机初始化），但早期合并在后续步骤中无法撤销，且计算复杂度较高。</li>
+</ul>
+
+<div class="callout warn">
+  <strong>高频考点提醒：</strong>树状图中任意分支节点的左右两支都可以自由水平翻转而不改变聚类结构，因此<strong>绝不能根据叶子节点在横轴上的左右距离判断相似度</strong>，必须看它们首次合并的<strong>垂直高度</strong>。
+</div>
 `
       },
       {
