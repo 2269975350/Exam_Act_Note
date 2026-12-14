@@ -572,6 +572,16 @@ body {
   letter-spacing: .5px;
 }
 
+.no-memorize {
+  color: #c0392b;
+  font-family: var(--font-sans);
+  font-size: 0.82em;
+  font-weight: 600;
+  margin-left: 0.35em;
+  letter-spacing: 0;
+  text-transform: none;
+}
+
 .chapter-content p {
   margin-bottom: 14px;
 }

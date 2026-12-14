@@ -113,7 +113,7 @@ $$\\hat{\\beta}_1 = \\frac{\\sum (x_i-\\bar{x})(y_i-\\bar{y})}{\\sum (x_i-\\bar{
   $$y_i = \\beta_0 + \\beta_1 x_{i1} + \\beta_2 x_{i2} + \\dots + \\beta_k x_{ik} + \\varepsilon_i$$
 </div>
 
-<p><strong>矩阵形式：</strong></p>
+<p><strong>矩阵形式</strong><span class="no-memorize">(无需记忆公式)</span>：</p>
 <div class="math-display">
   $$\\boldsymbol{\\beta} = \\begin{pmatrix} \\beta_0 \\\\ \\beta_1 \\\\ \\vdots \\\\ \\beta_k \\end{pmatrix},\\quad \\boldsymbol{y} = \\begin{pmatrix} y_1 \\\\ y_2 \\\\ \\vdots \\\\ y_n \\end{pmatrix},\\quad \\boldsymbol{X} = \\begin{pmatrix} 1 & x_{11} & \\cdots & x_{1k} \\\\ 1 & x_{21} & \\cdots & x_{2k} \\\\ \\vdots & \\vdots & \\ddots & \\vdots \\\\ 1 & x_{n1} & \\cdots & x_{nk} \\end{pmatrix}$$
 </div>
@@ -199,7 +199,7 @@ $$\\hat{\\beta}_1 = \\frac{\\sum (x_i-\\bar{x})(y_i-\\bar{y})}{\\sum (x_i-\\bar{
       {
         heading: '3.3 t统计量',
         content: `
-<p><strong>协方差矩阵：</strong></p>
+<p><strong>协方差矩阵</strong><span class="no-memorize">(无需记忆公式)</span>：</p>
 <div class="math-display">
   $$Var(\\hat{\\beta}) = \\sigma^2 (\\mathbf{X}'\\mathbf{X})^{-1}$$
 </div>
@@ -303,7 +303,7 @@ $$\\hat{\\beta}_1 = \\frac{\\sum (x_i-\\bar{x})(y_i-\\bar{y})}{\\sum (x_i-\\bar{
       {
         heading: '5.1 验证模型假设',
         content: `
-<p>$\\hat{y}$ 通过 Hat 矩阵由 y 变换得到：</p>
+<p>$\\hat{y}$ 通过 Hat 矩阵由 y 变换得到<span class="no-memorize">(无需记忆公式)</span>：</p>
 <div class="math-display">
   $$H = X(X'X)^{-1}X'$$
 </div>
@@ -323,7 +323,7 @@ $$\\hat{\\beta}_1 = \\frac{\\sum (x_i-\\bar{x})(y_i-\\bar{y})}{\\sum (x_i-\\bar{
 </div>
 <p>因此 $M^2 = I-2H+H = M$。</p>
 
-<p><strong>残差的协方差矩阵：</strong></p>
+<p><strong>残差的协方差矩阵</strong><span class="no-memorize">(无需记忆公式)</span>：</p>
 <div class="math-display">
   $$Var(\\hat{\\varepsilon}) = M^2 Var(\\varepsilon) = M\\sigma^2$$
 </div>
@@ -349,7 +349,7 @@ $$\\hat{\\beta}_1 = \\frac{\\sum (x_i-\\bar{x})(y_i-\\bar{y})}{\\sum (x_i-\\bar{
 `
       },
       {
-        heading: '5.2 离群值与影响点',
+        heading: '5.2 离群值与影响点<span class="no-memorize">(无需记忆公式)</span>',
         content: `
 <ul>
   <li><strong>Outliers（离群值）</strong>：标准化残差大的点。处理方法：删除/替换/非线性变换。</li>
@@ -371,7 +371,7 @@ $$\\hat{\\beta}_1 = \\frac{\\sum (x_i-\\bar{x})(y_i-\\bar{y})}{\\sum (x_i-\\bar{
 `
       },
       {
-        heading: '5.3 自变量共线性与VIF',
+        heading: '5.3 自变量共线性与VIF<span class="no-memorize">(无需记忆公式)</span>',
         content: `
 <p>两个变量若存在近似线性关系（一个近似为另一个的倍数），则存在共线性，会导致标准误增大、t检验p值偏高。我们需要自变量尽量独立。</p>
 
@@ -890,11 +890,11 @@ $$\\hat{\\beta}_1 = \\frac{\\sum (x_i-\\bar{x})(y_i-\\bar{y})}{\\sum (x_i-\\bar{
 `
       },
       {
-        heading: '12.2 名义响应',
+        heading: '12.2 名义响应<span class="no-memorize">(无需记忆公式)</span>',
         content: `<p>多项logit模型，本笔记略。</p>`
       },
       {
-        heading: '12.3 有序响应',
+        heading: '12.3 有序响应<span class="no-memorize">(无需记忆公式)</span>',
         content: `<p>累积logit模型，本笔记略。</p>`
       }
     ]
@@ -907,7 +907,7 @@ $$\\hat{\\beta}_1 = \\frac{\\sum (x_i-\\bar{x})(y_i-\\bar{y})}{\\sum (x_i-\\bar{
     subtitle: 'GLM: Count Response',
     sections: [
       {
-        heading: '13.1 泊松响应',
+        heading: '13.1 泊松响应<span class="no-memorize">(无需记忆公式)</span>',
         content: `
 <p>泊松分布的均值 $\\lambda$ 的 MLE 为样本均值（仅含截距时）。通常使用标准连接（log link）。</p>
 
@@ -930,7 +930,7 @@ $$\\hat{\\beta}_1 = \\frac{\\sum (x_i-\\bar{x})(y_i-\\bar{y})}{\\sum (x_i-\\bar{
 `
       },
       {
-        heading: '13.2 过度离散与负二项模型',
+        heading: '13.2 过度离散与负二项模型<span class="no-memorize">(无需记忆公式)</span>',
         content: `
 <div class="math-display">
   $$\\mathrm{Var}(y_i)= \\phi \\mu_i$$
@@ -945,7 +945,7 @@ $$\\hat{\\beta}_1 = \\frac{\\sum (x_i-\\bar{x})(y_i-\\bar{y})}{\\sum (x_i-\\bar{
 `
       },
       {
-        heading: '13.3 其他计数响应模型',
+        heading: '13.3 其他计数响应模型<span class="no-memorize">(无需记忆公式)</span>',
         content: `
 <h4>零膨胀模型（Zero-inflated models）</h4>
 <p>假设以概率π产生结构性零，以概率1-π从计数分布h(x)中抽样：</p>
@@ -1157,7 +1157,7 @@ $$\\hat{\\beta}_1 = \\frac{\\sum (x_i-\\bar{x})(y_i-\\bar{y})}{\\sum (x_i-\\bar{
 </div>
 <p>其中 J 为终端节点（叶子）个数，$R_j$ 为第 j 个区域，$\\hat{y}_{R_j}$ 为该区域训练观测的均值。</p>
 
-<h4>代价复杂度剪枝（Cost complexity pruning）</h4>
+<h4>代价复杂度剪枝（Cost complexity pruning）<span class="no-memorize">(无需记忆公式)</span></h4>
 <div class="math-highlight">
   $$\\sum_{m=1}^{|T|}\\sum_{i:x_i\\in R_m}(y_i-\\hat y_{R_m})^2+\\alpha|T|$$
 </div>
