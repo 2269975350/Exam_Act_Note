@@ -1,0 +1,393 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Exam SRM · Practice Exams (测试1–5) 在线刷题与分析</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+SC:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css" />
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js"></script>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div id="app">
+    <!-- Top Navigation Bar -->
+    <header class="topbar">
+      <div class="topbar-left">
+        <button id="btn-home" class="brand-btn" title="返回首页">
+          <span class="brand-badge">SRM</span>
+          <span class="brand-title" id="topbar-title">Practice Exams · 测试 1–5</span>
+        </button>
+      </div>
+
+      <!-- Active Quiz Telemetry -->
+      <div id="quiz-telemetry" class="telemetry hidden">
+        <div class="tele-pill" title="当前题目编号">
+          <span class="tele-label">题目</span>
+          <strong id="tele-qnum">1 / 35</strong>
+        </div>
+        <div class="tele-pill" title="题目难度 (Earned Level)">
+          <span class="tele-label">难度</span>
+          <strong id="tele-diff" class="diff-badge">3.1</strong>
+        </div>
+        <div class="tele-pill" title="本题已耗时">
+          <span class="tele-label">本题耗时</span>
+          <strong id="tele-qtime" class="mono">00:00</strong>
+        </div>
+        <div class="tele-pill primary" title="本次尝试总耗时">
+          <span class="tele-label">总耗时</span>
+          <strong id="tele-totaltime" class="mono">00:00</strong>
+        </div>
+        <button id="btn-finish-exam" class="btn btn-primary btn-sm">交卷并查看分析</button>
+      </div>
+
+      <!-- Home / Report Actions -->
+      <div id="home-actions" class="topbar-right">
+        <span class="meta-chip" id="topbar-pool-chip">题库: 5 套试卷 · 共 175 题</span>
+      </div>
+    </header>
+
+    <!-- VIEW 1: HOME / DASHBOARD -->
+    <main id="view-home" class="container view">
+      <section class="hero-card">
+        <div class="hero-content">
+          <div class="hero-tag">SOA Exam SRM · 模拟测试 1–5</div>
+          <h1>选择题练习与单次尝试分析系统</h1>
+          <p class="hero-desc">
+            已收录 <strong>Practice Exam</strong> 文件夹中 <strong>测试1 ~ 测试5</strong> 的全部 175 道选择题。
+            你可以选择任意一套完整试卷，或开启<strong>随机抽题组卷</strong>从全部题库中抽取指定数量题目进行测试。
+          </p>
+
+          <!-- Exam / Source Selector -->
+          <div class="config-block">
+            <div class="config-label">1. 选择试卷或随机组卷</div>
+            <div class="exam-grid" id="exam-selector">
+              <label class="exam-option">
+                <input type="radio" name="exam-source" value="test1" checked />
+                <div class="exam-card">
+                  <strong>测试 1</strong>
+                  <span id="meta-test1">35 题</span>
+                </div>
+              </label>
+              <label class="exam-option">
+                <input type="radio" name="exam-source" value="test2" />
+                <div class="exam-card">
+                  <strong>测试 2</strong>
+                  <span id="meta-test2">35 题</span>
+                </div>
+              </label>
+              <label class="exam-option">
+                <input type="radio" name="exam-source" value="test3" />
+                <div class="exam-card">
+                  <strong>测试 3</strong>
+                  <span id="meta-test3">35 题</span>
+                </div>
+              </label>
+              <label class="exam-option">
+                <input type="radio" name="exam-source" value="test4" />
+                <div class="exam-card">
+                  <strong>测试 4</strong>
+                  <span id="meta-test4">35 题</span>
+                </div>
+              </label>
+              <label class="exam-option">
+                <input type="radio" name="exam-source" value="test5" />
+                <div class="exam-card">
+                  <strong>测试 5</strong>
+                  <span id="meta-test5">35 题</span>
+                </div>
+              </label>
+              <label class="exam-option">
+                <input type="radio" name="exam-source" value="random" />
+                <div class="exam-card random-card">
+                  <strong>🎲 随机抽题组卷</strong>
+                  <span>全题库 175 题随机抽取</span>
+                </div>
+              </label>
+            </div>
+          </div>
+
+          <!-- Random Question Count Panel -->
+          <div id="random-count-panel" class="random-panel hidden">
+            <div class="random-panel-row">
+              <div>
+                <strong>抽取题目数量</strong>
+                <p class="muted" style="margin:2px 0 0; font-size:13px;">从测试 1–5 共 175 道题中不重复随机抽取</p>
+              </div>
+              <div class="random-controls">
+                <div class="preset-btns">
+                  <button type="button" class="preset-btn" data-count="10">10 题</button>
+                  <button type="button" class="preset-btn active" data-count="20">20 题</button>
+                  <button type="button" class="preset-btn" data-count="35">35 题</button>
+                  <button type="button" class="preset-btn" data-count="50">50 题</button>
+                </div>
+                <div class="custom-count-wrap">
+                  <input id="random-count-input" type="number" min="1" max="175" value="20" class="count-input" />
+                  <span class="muted">题</span>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Overview Stats for Selected Exam -->
+          <div class="hero-stats" id="exam-overview-stats">
+            <div class="stat-box">
+              <span class="stat-label">本次题量</span>
+              <span class="stat-value" id="overview-qcount">35 题</span>
+            </div>
+            <div class="stat-box">
+              <span class="stat-label">平均难度</span>
+              <span class="stat-value" id="overview-avg-diff">—</span>
+            </div>
+            <div class="stat-box">
+              <span class="stat-label">难度范围</span>
+              <span class="stat-value" id="overview-diff-range">—</span>
+            </div>
+            <div class="stat-box">
+              <span class="stat-label">历史尝试</span>
+              <span class="stat-value" id="overview-attempt-count">0 次</span>
+            </div>
+          </div>
+
+          <!-- Quiz Mode Selector -->
+          <div class="config-label">2. 选择答题模式</div>
+          <div class="mode-selector">
+            <label class="mode-option">
+              <input type="radio" name="quiz-mode" value="exam" checked />
+              <div class="mode-card">
+                <strong>模拟考试模式</strong>
+                <span>全部答完交卷后统一判分、查看错题与解析</span>
+              </div>
+            </label>
+            <label class="mode-option">
+              <input type="radio" name="quiz-mode" value="practice" />
+              <div class="mode-card">
+                <strong>逐题练习模式</strong>
+                <span>每选一题可立即核对答案与解析，同时记录耗时与正确率</span>
+              </div>
+            </label>
+          </div>
+
+          <div class="hero-cta">
+            <button id="btn-start-exam" class="btn btn-primary btn-lg">开始测试 1 (35 题)</button>
+            <button id="btn-resume-exam" class="btn btn-secondary btn-lg hidden">继续上次未完成的尝试</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- Attempt History -->
+      <section class="card history-section">
+        <div class="section-header">
+          <div>
+            <h2>单次尝试历史记录</h2>
+            <p class="muted">每次交卷后会自动保存本次尝试的试卷来源、耗时、难度、答对/答错题目与正确率</p>
+          </div>
+          <div class="history-actions">
+            <button id="btn-delete-selected" class="btn btn-danger-outline btn-sm hidden">删除选中 (<span id="selected-history-count">0</span>)</button>
+            <button id="btn-clear-history" class="btn btn-ghost btn-sm hidden">全部删除</button>
+          </div>
+        </div>
+
+        <div id="history-empty" class="empty-state">
+          暂无已完成的尝试记录。选择上方试卷或随机组卷，点击开始即可计时答题。
+        </div>
+
+        <div id="history-table-wrap" class="table-wrap hidden">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th style="width:36px;"><input type="checkbox" id="history-select-all" title="全选 / 取消全选" /></th>
+                <th>尝试时间</th>
+                <th>试卷 / 组卷</th>
+                <th>模式</th>
+                <th>正确率</th>
+                <th>答对 / 答错</th>
+                <th>总耗时</th>
+                <th>平均难度</th>
+                <th>操作</th>
+              </tr>
+            </thead>
+            <tbody id="history-tbody"></tbody>
+          </table>
+        </div>
+      </section>
+    </main>
+
+    <!-- VIEW 2: QUIZ INTERFACE -->
+    <main id="view-quiz" class="quiz-layout view hidden">
+      <aside class="quiz-sidebar">
+        <div class="sidebar-header">
+          <span>题号导航</span>
+          <span id="sidebar-answered" class="muted">0/35 已答</span>
+        </div>
+        <div id="question-nav-grid" class="nav-grid"></div>
+        <div class="nav-legend">
+          <span><i class="dot current"></i>当前</span>
+          <span><i class="dot answered"></i>已答</span>
+          <span><i class="dot flagged"></i>标记</span>
+        </div>
+      </aside>
+
+      <section class="quiz-main">
+        <div class="question-card">
+          <div class="q-meta-bar">
+            <div class="q-meta-left">
+              <span id="q-title" class="q-title">Question 1</span>
+              <span id="q-source" class="topic-pill">测试 1 · #1</span>
+              <span id="q-topic" class="topic-pill">Topic 2.1</span>
+              <span id="q-diff" class="diff-pill">难度 3.1</span>
+            </div>
+            <div class="q-meta-right">
+              <button id="btn-flag" class="btn btn-ghost btn-sm" title="标记本题以便复查">
+                <span id="flag-icon">☆</span> 标记
+              </button>
+            </div>
+          </div>
+
+          <div id="q-body" class="q-body"></div>
+
+          <div id="q-options" class="q-options"></div>
+
+          <!-- Instant feedback (Practice Mode or Review) -->
+          <div id="q-feedback" class="q-feedback hidden"></div>
+
+          <div class="q-footer">
+            <button id="btn-prev" class="btn btn-secondary">← 上一题</button>
+            <div class="q-shortcuts muted">快捷键: A-E / 1-5 选答案 · ← / → 切题</div>
+            <button id="btn-next" class="btn btn-primary">下一题 →</button>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <!-- VIEW 3: ATTEMPT REPORT & ANALYTICS -->
+    <main id="view-report" class="container view hidden">
+      <div class="report-header">
+        <div>
+          <div class="hero-tag" id="report-mode-tag">单次尝试报告</div>
+          <h1 id="report-title">尝试结果与数据分析</h1>
+          <p class="muted" id="report-timestamp">—</p>
+        </div>
+        <div class="report-actions">
+          <button id="btn-export-json" class="btn btn-secondary btn-sm">导出 JSON 报告</button>
+          <button id="btn-retake" class="btn btn-primary btn-sm">再做一次</button>
+          <button id="btn-back-home" class="btn btn-ghost btn-sm">返回首页</button>
+        </div>
+      </div>
+
+      <!-- Summary KPI Cards -->
+      <section class="kpi-grid">
+        <div class="kpi-card accent">
+          <span class="kpi-label">正确率 (Accuracy)</span>
+          <strong class="kpi-val" id="kpi-accuracy">0%</strong>
+          <span class="kpi-sub" id="kpi-score-sub">0 / 35 题答对</span>
+        </div>
+        <div class="kpi-card">
+          <span class="kpi-label">总耗时 (Total Time)</span>
+          <strong class="kpi-val mono" id="kpi-total-time">00:00</strong>
+          <span class="kpi-sub" id="kpi-avg-time">平均每题 00:00</span>
+        </div>
+        <div class="kpi-card">
+          <span class="kpi-label">答对 / 答错题目</span>
+          <strong class="kpi-val">
+            <span class="text-green" id="kpi-correct-count">0</span>
+            <span class="muted"> / </span>
+            <span class="text-red" id="kpi-wrong-count">0</span>
+          </strong>
+          <span class="kpi-sub" id="kpi-unanswered-sub">未作答: 0 题</span>
+        </div>
+        <div class="kpi-card">
+          <span class="kpi-label">难度统计 (Difficulty)</span>
+          <strong class="kpi-val" id="kpi-avg-diff">0.00</strong>
+          <span class="kpi-sub" id="kpi-diff-split">对题均值 — · 错题均值 —</span>
+        </div>
+      </section>
+
+      <!-- Correct vs Wrong Quick Lists & Difficulty Breakdown -->
+      <section class="analytics-grid">
+        <div class="card">
+          <h3>按难度区间统计正确率</h3>
+          <div id="diff-breakdown" class="breakdown-list"></div>
+        </div>
+        <div class="card">
+          <h3>答对与答错题号分布</h3>
+          <div class="qn-summary-block">
+            <div class="qn-group">
+              <span class="qn-label text-green">答对题目 (<span id="list-correct-cnt">0</span>)</span>
+              <div id="list-correct-chips" class="qn-chips"></div>
+            </div>
+            <div class="qn-group">
+              <span class="qn-label text-red">答错 / 未答题目 (<span id="list-wrong-cnt">0</span>)</span>
+              <div id="list-wrong-chips" class="qn-chips"></div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Detailed Question Review Table -->
+      <section class="card">
+        <div class="section-header">
+          <h2>逐题明细与解析</h2>
+          <div class="filter-pills" id="review-filters">
+            <button class="filter-btn active" data-filter="all">全部</button>
+            <button class="filter-btn" data-filter="wrong">只看错题</button>
+            <button class="filter-btn" data-filter="correct">只看对题</button>
+            <button class="filter-btn" data-filter="flagged">已标记</button>
+          </div>
+        </div>
+
+        <div class="table-wrap">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>题号</th>
+                <th>来源</th>
+                <th>主题</th>
+                <th>难度</th>
+                <th>本题耗时</th>
+                <th>你的答案</th>
+                <th>正确答案</th>
+                <th>结果</th>
+                <th>详情</th>
+              </tr>
+            </thead>
+            <tbody id="review-tbody"></tbody>
+          </table>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <!-- Question Detail Modal for Report Review -->
+  <div id="review-modal" class="modal hidden" role="dialog" aria-modal="true">
+    <div class="modal-backdrop"></div>
+    <div class="modal-dialog">
+      <div class="modal-header">
+        <div class="q-meta-left">
+          <strong id="modal-q-title">Question 1</strong>
+          <span id="modal-q-source" class="topic-pill">测试 1</span>
+          <span id="modal-q-topic" class="topic-pill">Topic</span>
+          <span id="modal-q-diff" class="diff-pill">难度</span>
+          <span id="modal-q-time" class="topic-pill mono">耗时 00:00</span>
+        </div>
+        <button id="btn-close-modal" class="btn btn-ghost btn-sm">✕ 关闭</button>
+      </div>
+      <div class="modal-body">
+        <div id="modal-q-body" class="q-body"></div>
+        <div id="modal-q-options" class="q-options readonly"></div>
+        <div id="modal-q-explanation" class="q-feedback"></div>
+      </div>
+    </div>
+  </div>
+
+  <script src="questions_test1.js"></script>
+  <script src="questions_test2.js"></script>
+  <script src="questions_test3.js"></script>
+  <script src="questions_test4.js"></script>
+  <script src="questions_test5.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
