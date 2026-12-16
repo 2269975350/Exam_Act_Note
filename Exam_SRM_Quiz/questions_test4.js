@@ -290,7 +290,7 @@ window.PRACTICE_EXAM_4 = [
     explanation: "The $(X_1, X_4)$ panel clearly displays a tight positive linear trend."
   },
   {
-    id: 18, topic: "5.1", difficulty: 2.6,
+    id: 18, topic: "1.1", difficulty: 2.6,
     stem: `
       <p>Three models—linear regression, ridge regression, and regression tree—are fitted to the same data set. In the MSE vs. Flexibility plot, curve $X$ (solid) dips from $(2.2)$ to $(1.2)$ and then rises to $(1.8)$, while curve $Y$ (dashed) monotonically decreases from $(1.8)$ to $(0.3)$.</p>
       <ol type="I">

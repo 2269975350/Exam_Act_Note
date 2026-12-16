@@ -45,8 +45,11 @@
       </div>
 
       <!-- Home / Report Actions -->
-      <div id="home-actions" class="topbar-right">
-        <span class="meta-chip" id="topbar-pool-chip">题库: 5 套试卷 · 共 175 题</span>
+      <div class="topbar-right-group">
+        <div id="home-actions" class="topbar-right">
+          <span class="meta-chip" id="topbar-pool-chip">题库: 5 套试卷 · 共 175 题</span>
+        </div>
+        <button id="btn-theme-toggle" class="theme-toggle" type="button" title="切换到黑夜风格" aria-label="切换到黑夜风格" aria-pressed="false">🌙</button>
       </div>
     </header>
 
@@ -58,7 +61,8 @@
           <h1>选择题练习与单次尝试分析系统</h1>
           <p class="hero-desc">
             已收录 <strong>Practice Exam</strong> 文件夹中 <strong>测试1 ~ 测试5</strong> 的全部 175 道选择题。
-            你可以选择任意一套完整试卷，或开启<strong>随机抽题组卷</strong>从全部题库中抽取指定数量题目进行测试。
+            你可以选择任意一套完整试卷、开启<strong>随机抽题组卷</strong>从全部题库中抽取指定数量题目，或使用
+            <strong>EXAM 组卷</strong>按 SOA 官方主题权重抽取 35 道题进行测试。
           </p>
 
           <!-- Exam / Source Selector -->
@@ -101,17 +105,38 @@
                 </div>
               </label>
               <label class="exam-option">
+                <input type="radio" name="exam-source" value="newbank" />
+                <div class="exam-card">
+                  <strong>随机题库</strong>
+                  <span id="meta-newbank">71 题</span>
+                </div>
+              </label>
+              <label class="exam-option">
+                <input type="radio" name="exam-source" value="soa_sample" />
+                <div class="exam-card">
+                  <strong>SOA Sample</strong>
+                  <span id="meta-soa_sample">71 题</span>
+                </div>
+              </label>
+              <label class="exam-option">
+                <input type="radio" name="exam-source" value="exam" />
+                <div class="exam-card exam-card-entry">
+                  <strong>📝 EXAM 组卷</strong>
+                  <span>按 SOA 官方主题权重抽题 · 35 题</span>
+                </div>
+              </label>
+              <label class="exam-option">
                 <input type="radio" name="exam-source" value="random" />
                 <div class="exam-card random-card">
                   <strong>🎲 随机抽题组卷</strong>
-                  <span>全题库 175 题随机抽取</span>
+                  <span id="random-card-desc">全题库 175 题随机抽取</span>
                 </div>
               </label>
               <label class="exam-option">
                 <input type="radio" name="exam-source" value="model" />
                 <div class="exam-card model-card-entry">
                   <strong>🎯 按模型专题组卷</strong>
-                  <span>6 大模型分类筛选练习</span>
+                  <span id="model-card-desc">6 大模型分类筛选练习</span>
                 </div>
               </label>
             </div>
@@ -133,12 +158,41 @@
             <div class="model-grid" id="model-checkbox-grid"></div>
           </div>
 
+          <!-- EXAM Weighted Assembly Panel -->
+          <div id="exam-panel" class="random-panel hidden">
+            <div class="model-panel-header">
+              <div>
+                <strong>EXAM 组卷 · 按 SOA 官方五大主题权重</strong>
+                <p class="muted" style="margin:2px 0 0; font-size:13px;">
+                  每次组卷固定 35 道题：先按官方权重区间随机分配各主题题量，再从对应主题中按难度条件不重复随机抽取；可限定难度范围或指定目标平均难度（尽量贴近）
+                </p>
+              </div>
+            </div>
+            <div class="exam-diff-row">
+              <div class="exam-diff-field">
+                <label for="exam-min-diff">最低难度</label>
+                <input id="exam-min-diff" type="number" min="0" max="11" step="0.1" value="0.0" class="count-input" />
+              </div>
+              <div class="exam-diff-field">
+                <label for="exam-max-diff">最高难度</label>
+                <input id="exam-max-diff" type="number" min="0" max="11" step="0.1" value="11.0" class="count-input" />
+              </div>
+              <div class="exam-diff-field">
+                <label for="exam-target-avg">目标平均难度（可选）</label>
+                <input id="exam-target-avg" type="number" min="0" max="11" step="0.1" placeholder="不限定" class="count-input" />
+              </div>
+              <button id="btn-exam-reset-diff" type="button" class="btn btn-secondary btn-sm">重置难度</button>
+            </div>
+            <div id="exam-diff-hint" class="exam-diff-hint"></div>
+            <div id="exam-quota-grid" class="model-grid"></div>
+          </div>
+
           <!-- Random Question Count Panel -->
           <div id="random-count-panel" class="random-panel hidden">
             <div class="random-panel-row">
               <div>
                 <strong>抽取题目数量</strong>
-                <p class="muted" style="margin:2px 0 0; font-size:13px;">从测试 1–5 共 175 道题中不重复随机抽取</p>
+                <p class="muted" style="margin:2px 0 0; font-size:13px;" id="random-panel-hint">从全部题库中不重复随机抽取</p>
               </div>
               <div class="random-controls">
                 <div class="preset-btns">
@@ -152,6 +206,42 @@
                   <span class="muted">题</span>
                 </div>
               </div>
+            </div>
+          </div>
+
+          <!-- Bank Question Count Panel (单个题库也可限定抽题数量) -->
+          <div id="bank-count-panel" class="random-panel hidden">
+            <div class="random-panel-row">
+              <div>
+                <strong>抽取题目数量</strong>
+                <p class="muted" style="margin:2px 0 0; font-size:13px;" id="bank-panel-hint">从当前题库中不重复随机抽取</p>
+              </div>
+              <div class="random-controls">
+                <div class="preset-btns">
+                  <button type="button" class="bank-preset-btn active" data-count="">全部</button>
+                  <button type="button" class="bank-preset-btn" data-count="10">10 题</button>
+                  <button type="button" class="bank-preset-btn" data-count="20">20 题</button>
+                  <button type="button" class="bank-preset-btn" data-count="35">35 题</button>
+                </div>
+                <div class="custom-count-wrap">
+                  <input id="bank-count-input" type="number" min="1" max="175" placeholder="全部" class="count-input" />
+                  <span class="muted">题</span>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Question Order Toggle -->
+          <div class="order-toggle-row">
+            <label class="order-switch" title="题目出现顺序随机 / 不随机">
+              <input type="checkbox" id="order-random-toggle" checked />
+              <span class="order-slider"></span>
+            </label>
+            <div>
+              <strong>题目出现顺序随机</strong>
+              <p class="muted" style="margin:2px 0 0; font-size:12.5px;">
+                开启：每次组卷后随机打乱题目出现顺序；关闭：题目按题库原始顺序出现（测试 1–5 为原试卷顺序）
+              </p>
             </div>
           </div>
 
@@ -414,6 +504,8 @@
   <script src="questions_test3.js"></script>
   <script src="questions_test4.js"></script>
   <script src="questions_test5.js"></script>
+  <script src="questions_new.js"></script>
+  <script src="questions_soa.js"></script>
   <script src="app.js"></script>
 </body>
 </html>

@@ -130,6 +130,33 @@ body {
   font-size: 12px;
 }
 
+.topbar-right-group {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.theme-toggle {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 36px;
+  height: 36px;
+  border-radius: 9px;
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  background: rgba(255, 255, 255, 0.08);
+  color: #f8fafc;
+  font-size: 16px;
+  line-height: 1;
+  cursor: pointer;
+  transition: background 0.15s;
+  flex-shrink: 0;
+}
+
+.theme-toggle:hover {
+  background: rgba(255, 255, 255, 0.18);
+}
+
 /* Buttons */
 .btn {
   display: inline-flex;
@@ -251,6 +278,69 @@ body {
 .model-check-option input:checked + .model-check-card {
   border-color: var(--primary);
   background: var(--primary-soft);
+}
+
+/* EXAM weighted assembly quota cards */
+.exam-quota-card {
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 11px 13px;
+  background: var(--surface);
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.exam-quota-card strong {
+  font-size: 13.5px;
+}
+
+.exam-quota-card span {
+  font-size: 12px;
+  color: var(--text-muted);
+}
+
+.exam-quota-card .quota-range {
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--primary);
+}
+
+.exam-quota-card.insufficient {
+  border-color: var(--red);
+  background: var(--red-soft);
+}
+
+/* EXAM difficulty controls */
+.exam-diff-row {
+  display: flex;
+  align-items: flex-end;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-bottom: 10px;
+}
+
+.exam-diff-field {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.exam-diff-field label {
+  font-size: 12px;
+  color: var(--text-muted);
+  font-weight: 600;
+}
+
+.exam-diff-hint {
+  font-size: 12.5px;
+  color: var(--text-muted);
+  margin-bottom: 12px;
+}
+
+.exam-diff-hint.is-warning {
+  color: var(--red);
+  font-weight: 600;
 }
 
 /* Containers */
@@ -443,7 +533,8 @@ body {
   gap: 6px;
 }
 
-.preset-btn {
+.preset-btn,
+.bank-preset-btn {
   border: 1px solid var(--border-strong);
   background: var(--surface);
   color: var(--text);
@@ -455,10 +546,71 @@ body {
   transition: all 0.12s;
 }
 
-.preset-btn.active {
+.preset-btn.active,
+.bank-preset-btn.active {
   background: var(--primary);
   border-color: var(--primary);
   color: #fff;
+}
+
+/* Question order toggle */
+.order-toggle-row {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 12px 14px;
+  margin-bottom: 18px;
+  background: var(--surface-subtle);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+}
+
+.order-toggle-row strong {
+  font-size: 14px;
+}
+
+.order-switch {
+  position: relative;
+  display: inline-block;
+  width: 44px;
+  height: 24px;
+  flex-shrink: 0;
+  margin-top: 2px;
+}
+
+.order-switch input {
+  opacity: 0;
+  width: 0;
+  height: 0;
+}
+
+.order-slider {
+  position: absolute;
+  cursor: pointer;
+  inset: 0;
+  background: var(--border-strong);
+  border-radius: 999px;
+  transition: 0.2s;
+}
+
+.order-slider:before {
+  content: "";
+  position: absolute;
+  width: 18px;
+  height: 18px;
+  left: 3px;
+  bottom: 3px;
+  background: #fff;
+  border-radius: 50%;
+  transition: 0.2s;
+}
+
+.order-switch input:checked + .order-slider {
+  background: var(--primary);
+}
+
+.order-switch input:checked + .order-slider:before {
+  transform: translateX(20px);
 }
 
 .custom-count-wrap {
@@ -476,6 +628,12 @@ body {
   font-weight: 600;
   text-align: center;
   font-family: inherit;
+  background: var(--surface);
+  color: var(--text);
+}
+
+.count-input::placeholder {
+  color: var(--text-muted);
 }
 
 .hero-cta {
@@ -733,6 +891,22 @@ body {
 .q-table th {
   background: var(--surface-subtle);
   font-weight: 600;
+}
+
+/* Images embedded in question stems / options / explanations (e.g. CA plots) */
+.q-body img.q-img,
+.option-content img.q-img,
+.q-feedback img.q-img {
+  display: block;
+  max-width: 100%;
+  height: auto;
+  margin: 8px 0;
+  border-radius: 6px;
+  background: #fff;
+}
+
+.option-content img.q-img {
+  max-width: 460px;
 }
 
 .q-diagram {
@@ -1090,4 +1264,76 @@ body {
   .telemetry {
     flex-wrap: wrap;
   }
+}
+
+/* ===== Dark theme (set via <html data-theme="dark">) ===== */
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --bg: #0b1220;
+  --surface: #111827;
+  --surface-subtle: #1f2937;
+  --border: #334155;
+  --border-strong: #475569;
+  --text: #e2e8f0;
+  --text-muted: #94a3b8;
+  --primary: #818cf8;
+  --primary-hover: #a5b4fc;
+  --primary-soft: #1e1b4b;
+  --green: #34d399;
+  --green-soft: #052e2b;
+  --red: #f87171;
+  --red-soft: #3b0d0d;
+  --amber: #fbbf24;
+  --amber-soft: #3b2a06;
+  --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.4);
+  --shadow-md: 0 4px 14px rgba(0, 0, 0, 0.5);
+}
+
+:root[data-theme="dark"] .topbar {
+  background: #0b1220;
+  border-bottom: 1px solid #1e293b;
+}
+
+:root[data-theme="dark"] .data-table tbody tr:hover {
+  background: var(--surface-subtle);
+}
+
+:root[data-theme="dark"] .q-table {
+  background: var(--surface);
+}
+
+:root[data-theme="dark"] .q-diagram {
+  background: var(--surface);
+}
+
+:root[data-theme="dark"] .option-btn:hover:not(:disabled) {
+  background: var(--surface-subtle);
+}
+
+:root[data-theme="dark"] .q-feedback.is-correct {
+  border-color: #047857;
+}
+
+:root[data-theme="dark"] .q-feedback.is-wrong {
+  border-color: #b91c1c;
+}
+
+:root[data-theme="dark"] .kpi-card.accent {
+  border-color: #4338ca;
+  background: linear-gradient(180deg, #1e1b4b 0%, #111827 100%);
+}
+
+:root[data-theme="dark"] .btn-danger-outline {
+  border-color: #7f1d1d;
+}
+
+:root[data-theme="dark"] .nav-item.answered {
+  border-color: var(--primary);
+}
+
+/* Keep white figure backgrounds readable in dark mode */
+:root[data-theme="dark"] .q-body img.q-img,
+:root[data-theme="dark"] .option-content img.q-img,
+:root[data-theme="dark"] .q-feedback img.q-img {
+  background: #fff;
 }

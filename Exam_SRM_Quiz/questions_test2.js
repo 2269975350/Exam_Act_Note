@@ -342,7 +342,7 @@ window.PRACTICE_EXAM_2 = [
     explanation: "Shrinkage reduces variance, not bias."
   },
   {
-    id: 25, topic: "5.1", difficulty: 3.4,
+    id: 25, topic: "1.1", difficulty: 3.4,
     stem: `
       <p>Which of the following are parametric statistical learning tools?</p>
       <ol type="I"><li>Logistic Regression</li><li>Regression Tree</li><li>KNN</li></ol>

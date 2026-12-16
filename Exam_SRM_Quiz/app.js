@@ -4,7 +4,9 @@
     { key: "test2", label: "测试 2", questions: window.PRACTICE_EXAM_2 || [] },
     { key: "test3", label: "测试 3", questions: window.PRACTICE_EXAM_3 || [] },
     { key: "test4", label: "测试 4", questions: window.PRACTICE_EXAM_4 || [] },
-    { key: "test5", label: "测试 5", questions: window.PRACTICE_EXAM_5 || [] }
+    { key: "test5", label: "测试 5", questions: window.PRACTICE_EXAM_5 || [] },
+    { key: "newbank", label: "随机题库", questions: window.PRACTICE_EXAM_NEW || [] },
+    { key: "soa_sample", label: "SOA Sample", questions: window.PRACTICE_EXAM_SOA || [] }
   ];
 
   const MODEL_CATEGORIES = [
@@ -18,15 +20,42 @@
 
   const MODEL_LABEL_MAP = Object.fromEntries(MODEL_CATEGORIES.map((m) => [m.key, m.label]));
 
-  function classifyQuestionModel(uid, topic) {
+  // SOA Exam SRM official 5-topic weights (run as EXAM: 35 questions)
+  const EXAM_TOPICS = [
+    { key: "basics", label: "Basics of Statistical Learning", shortLabel: "统计学习基础", weightText: "5%–10%", minWeight: 0.05, maxWeight: 0.10 },
+    { key: "linear_models", label: "Linear Models (含 GLM)", shortLabel: "线性模型", weightText: "40%–50%", minWeight: 0.40, maxWeight: 0.50 },
+    { key: "time_series", label: "Time Series Models", shortLabel: "时间序列", weightText: "10%–15%", minWeight: 0.10, maxWeight: 0.15 },
+    { key: "decision_tree", label: "Decision Trees (含 Bagging/Boosting/RF)", shortLabel: "决策树", weightText: "20%–25%", minWeight: 0.20, maxWeight: 0.25 },
+    { key: "unsupervised", label: "Unsupervised Learning Techniques (PCA/Clustering)", shortLabel: "无监督学习", weightText: "10%–15%", minWeight: 0.10, maxWeight: 0.15 }
+  ];
+  const EXAM_TOPIC_MAP = Object.fromEntries(EXAM_TOPICS.map((t) => [t.key, t]));
+  const EXAM_TOTAL_QUESTIONS = 35;
+
+  function classifyExamTopic(question) {
+    // optional explicit override on a question object
+    if (question && question.examTopic && EXAM_TOPIC_MAP[question.examTopic]) {
+      return question.examTopic;
+    }
+    const t = String(question && question.topic ? question.topic : "");
+    if (t.startsWith("1.")) return "basics";
+    if (t.startsWith("2.") || t.startsWith("3.")) return "linear_models";
+    if (t.startsWith("4.")) return "time_series";
+    if (t.startsWith("5.")) return "decision_tree";
+    if (t.startsWith("6.")) return "unsupervised";
+    return "linear_models";
+  }
+
+  function classifyQuestionModel(uid, topic, explicitCategory) {
+    if (explicitCategory && MODEL_LABEL_MAP[explicitCategory]) return explicitCategory;
     if (uid === "test2_16") return "clustering";
     if (uid === "test5_18") return "decision_tree";
-    if (topic.startsWith("1.") || topic.startsWith("2.")) return "linear_model";
-    if (topic.startsWith("3.")) return "glm";
-    if (topic.startsWith("4.")) return "time_series";
-    if (topic.startsWith("5.")) return "decision_tree";
-    if (topic === "6.1") return "pca";
-    if (topic === "6.2") return "clustering";
+    const t = String(topic || "");
+    if (t.startsWith("1.") || t.startsWith("2.")) return "linear_model";
+    if (t.startsWith("3.")) return "glm";
+    if (t.startsWith("4.")) return "time_series";
+    if (t.startsWith("5.")) return "decision_tree";
+    if (t === "6.1") return "pca";
+    if (t === "6.2") return "clustering";
     return "linear_model";
   }
 
@@ -36,23 +65,33 @@
   EXAM_BANKS.forEach((bank) => {
     bank.questions.forEach((q) => {
       const uid = `${bank.key}_${q.id}`;
-      const modelKey = classifyQuestionModel(uid, q.topic);
+      const modelKey = classifyQuestionModel(uid, q.topic, q.modelCategory);
+      const examTopic = classifyExamTopic(q);
       const enriched = {
         ...q,
         uid,
+        orderIndex: ALL_QUESTIONS.length,
         origId: q.id,
         sourceKey: bank.key,
         sourceLabel: bank.label,
         modelKey,
-        modelLabel: MODEL_LABEL_MAP[modelKey]
+        modelLabel: MODEL_LABEL_MAP[modelKey],
+        examTopic,
+        examTopicLabel: EXAM_TOPIC_MAP[examTopic].label
       };
       ALL_QUESTIONS.push(enriched);
       QUESTION_MAP[enriched.uid] = enriched;
     });
   });
 
+  const MIN_DIFFICULTY = 0;
+  const MAX_DIFFICULTY = Math.ceil(
+    Math.max(1, ...ALL_QUESTIONS.map((q) => (Number.isFinite(Number(q.difficulty)) ? Number(q.difficulty) : 0)))
+  );
+
   const STORAGE_HISTORY_KEY = "srm_practice_attempt_history_v2";
   const STORAGE_DRAFT_KEY = "srm_practice_draft_attempt_v2";
+  const STORAGE_THEME_KEY = "srm_quiz_theme";
 
   // State
   let attempt = null; // active attempt object
@@ -133,6 +172,29 @@
     localStorage.removeItem(STORAGE_DRAFT_KEY);
   }
 
+  // Theme (light / dark)
+  function applyTheme(theme) {
+    const isDark = theme === "dark";
+    document.documentElement.setAttribute("data-theme", isDark ? "dark" : "light");
+    const btn = $("btn-theme-toggle");
+    if (btn) {
+      btn.textContent = isDark ? "☀️" : "🌙";
+      btn.title = isDark ? "切换到白天风格" : "切换到黑夜风格";
+      btn.setAttribute("aria-label", isDark ? "切换到白天风格" : "切换到黑夜风格");
+      btn.setAttribute("aria-pressed", isDark ? "true" : "false");
+    }
+  }
+
+  function initTheme() {
+    let saved = null;
+    try {
+      saved = localStorage.getItem(STORAGE_THEME_KEY);
+    } catch {
+      saved = null;
+    }
+    applyTheme(saved === "dark" ? "dark" : "light");
+  }
+
   // Selected Source Helpers
   function getSelectedSource() {
     const el = document.querySelector('input[name="exam-source"]:checked');
@@ -151,6 +213,25 @@
     const val = parseInt(raw, 10);
     if (isNaN(val) || val < 1) return 1;
     return Math.min(val, poolLen);
+  }
+
+  function getBankCount(poolLen) {
+    const input = $("bank-count-input");
+    if (!input) return poolLen;
+    const raw = input.value.trim();
+    if (!raw) return poolLen;
+    const val = parseInt(raw, 10);
+    if (isNaN(val) || val < 1) return 1;
+    return Math.min(val, poolLen);
+  }
+
+  function sortByOriginalOrder(list) {
+    return list.slice().sort((a, b) => (a.orderIndex || 0) - (b.orderIndex || 0));
+  }
+
+  function isRandomOrderEnabled() {
+    const el = $("order-random-toggle");
+    return el ? el.checked : true;
   }
 
   function renderModelSelectorGrid() {
@@ -179,16 +260,203 @@
     });
   }
 
+  function clampDifficulty(value, fallback) {
+    if (isNaN(value)) return fallback;
+    return Math.min(MAX_DIFFICULTY, Math.max(MIN_DIFFICULTY, value));
+  }
+
+  function getExamDifficultySettings() {
+    const minEl = $("exam-min-diff");
+    const maxEl = $("exam-max-diff");
+    const targetEl = $("exam-target-avg");
+    const minVal = minEl ? parseFloat(minEl.value) : NaN;
+    const maxVal = maxEl ? parseFloat(maxEl.value) : NaN;
+    const min = clampDifficulty(minVal, MIN_DIFFICULTY);
+    const max = clampDifficulty(maxVal, MAX_DIFFICULTY);
+    const rawTarget = targetEl ? targetEl.value.trim() : "";
+    const targetVal = rawTarget === "" ? NaN : parseFloat(rawTarget);
+    const target = rawTarget === "" || isNaN(targetVal) ? null : clampDifficulty(targetVal, null);
+    return {
+      min,
+      max,
+      target,
+      invalidRange: min > max + 1e-9,
+      invalidTarget: target !== null && (target < min - 1e-9 || target > max + 1e-9)
+    };
+  }
+
+  function getExamQuotaRanges(total, minDiff, maxDiff) {
+    const lo = typeof minDiff === "number" ? minDiff : MIN_DIFFICULTY;
+    const hi = typeof maxDiff === "number" ? maxDiff : MAX_DIFFICULTY;
+    return EXAM_TOPICS.map((t) => {
+      const poolLen = ALL_QUESTIONS.filter(
+        (q) => q.examTopic === t.key && q.difficulty >= lo - 1e-9 && q.difficulty <= hi + 1e-9
+      ).length;
+      const rawMin = Math.ceil(total * t.minWeight);
+      const rawMax = Math.floor(total * t.maxWeight);
+      const max = Math.min(rawMax, poolLen);
+      const min = Math.min(rawMin, max);
+      return { ...t, min, max, poolLen, rawMin, rawMax };
+    });
+  }
+
+  function computeExamQuotas(total, minDiff, maxDiff) {
+    const ranges = getExamQuotaRanges(total, minDiff, maxDiff);
+    const counts = ranges.map((r) => r.min);
+    let remaining = total - counts.reduce((a, b) => a + b, 0);
+    while (remaining > 0) {
+      const candidates = [];
+      ranges.forEach((r, i) => {
+        if (counts[i] < r.max) candidates.push(i);
+      });
+      if (candidates.length === 0) break;
+      const pick = candidates[Math.floor(Math.random() * candidates.length)];
+      counts[pick] += 1;
+      remaining -= 1;
+    }
+    return { ranges, counts };
+  }
+
+  function getExamConstraintState(settingsOverride) {
+    const settings = settingsOverride || getExamDifficultySettings();
+    const ranges = getExamQuotaRanges(EXAM_TOTAL_QUESTIONS, settings.min, settings.max);
+    const deficit = ranges.filter((r) => r.poolLen < r.rawMin);
+    const sumMax = ranges.reduce((a, r) => a + r.max, 0);
+    let reason = "";
+    if (settings.invalidRange) {
+      reason = "难度范围无效：最低难度不能高于最高难度";
+    } else if (settings.invalidTarget) {
+      reason = "目标平均难度需位于所选难度范围内";
+    } else if (deficit.length > 0) {
+      reason = `难度范围过窄，以下主题题量不足：${deficit
+        .map((r) => `${r.shortLabel}（需至少 ${r.rawMin} 题，可用 ${r.poolLen} 题）`)
+        .join("、")}`;
+    } else if (sumMax < EXAM_TOTAL_QUESTIONS) {
+      reason = "所选难度范围内可用题目不足以组满 35 题，请放宽难度范围";
+    }
+    return { settings, ranges, feasible: reason === "", reason };
+  }
+
+  function optimizeExamTargetAverage(selectedByTopic, pools, targetSum) {
+    let diff = selectedByTopic.reduce((sum, arr) => sum + arr.reduce((s, q) => s + q.difficulty, 0), 0) - targetSum;
+    for (let iter = 0; iter < 600 && Math.abs(diff) > 0.001; iter++) {
+      let bestGain = 1e-9;
+      let bestSwap = null;
+      selectedByTopic.forEach((selArr, t) => {
+        const selectedUids = new Set(selArr.map((q) => q.uid));
+        const unsel = pools[t].filter((q) => !selectedUids.has(q.uid));
+        for (let si = 0; si < selArr.length; si++) {
+          for (let ui = 0; ui < unsel.length; ui++) {
+            const delta = unsel[ui].difficulty - selArr[si].difficulty;
+            if (Math.abs(delta) < 1e-9) continue;
+            const newDiff = diff + delta;
+            const gain = Math.abs(diff) - Math.abs(newDiff);
+            if (gain > bestGain) {
+              bestGain = gain;
+              bestSwap = { t, si, cand: unsel[ui], newDiff };
+            }
+          }
+        }
+      });
+      if (!bestSwap) break;
+      selectedByTopic[bestSwap.t][bestSwap.si] = bestSwap.cand;
+      diff = bestSwap.newDiff;
+    }
+    return diff;
+  }
+
+  function drawExamQuestions(total, settings) {
+    const minD = settings ? settings.min : MIN_DIFFICULTY;
+    const maxD = settings ? settings.max : MAX_DIFFICULTY;
+    const target = settings && typeof settings.target === "number" ? settings.target : null;
+    const { ranges, counts } = computeExamQuotas(total, minD, maxD);
+    const pools = ranges.map((r) =>
+      ALL_QUESTIONS.filter(
+        (q) => q.examTopic === r.key && q.difficulty >= minD - 1e-9 && q.difficulty <= maxD + 1e-9
+      )
+    );
+    const targetSum = target === null ? null : target * total;
+    const attempts = target === null ? 1 : 10;
+    let bestSelected = null;
+    let bestErr = Infinity;
+    for (let attempt = 0; attempt < attempts; attempt++) {
+      const selected = pools.map((pool, i) => shuffleArray(pool).slice(0, counts[i]));
+      const err = target === null ? 0 : Math.abs(optimizeExamTargetAverage(selected, pools, targetSum));
+      if (err < bestErr) {
+        bestErr = err;
+        bestSelected = selected;
+      }
+      if (target === null || err <= 0.01) break;
+    }
+    const questions = (bestSelected || []).flat();
+    const distribution = ranges.map((r, i) => ({ key: r.key, label: r.label, count: counts[i] }));
+    return { questions, distribution, targetErrorSum: bestErr };
+  }
+
+  function renderExamQuotaPanel() {
+    const grid = $("exam-quota-grid");
+    if (!grid) return;
+    const minInput = $("exam-min-diff");
+    const maxInput = $("exam-max-diff");
+    const targetInput = $("exam-target-avg");
+    if (minInput) {
+      minInput.min = String(MIN_DIFFICULTY);
+      minInput.max = String(MAX_DIFFICULTY);
+    }
+    if (maxInput) {
+      maxInput.min = String(MIN_DIFFICULTY);
+      maxInput.max = String(MAX_DIFFICULTY);
+    }
+    if (targetInput) {
+      targetInput.min = String(MIN_DIFFICULTY);
+      targetInput.max = String(MAX_DIFFICULTY);
+    }
+    grid.innerHTML = "";
+    const state = getExamConstraintState();
+    state.ranges.forEach((r) => {
+      const insufficient = r.poolLen < r.rawMin;
+      const card = document.createElement("div");
+      card.className = `exam-quota-card${insufficient ? " insufficient" : ""}`;
+      card.innerHTML = `
+        <strong>${r.label}</strong>
+        <span class="quota-range">${r.rawMin === r.rawMax ? r.rawMin : `${r.rawMin}–${r.rawMax}`} 题 · 权重 ${r.weightText}</span>
+        <span>${r.shortLabel} · ${r.poolLen} 题可用${insufficient ? "（不足）" : ""}</span>
+      `;
+      grid.appendChild(card);
+    });
+    const hint = $("exam-diff-hint");
+    if (hint) {
+      const s = state.settings;
+      const rangeText = s.invalidRange
+        ? `难度范围 ${s.min.toFixed(1)}–${s.max.toFixed(1)}`
+        : `难度范围 ${s.min.toFixed(1)}–${s.max.toFixed(1)}`;
+      const targetText = s.target === null ? "不限定目标平均难度" : `目标平均难度 ${s.target.toFixed(1)}（尽量贴近）`;
+      const available = ALL_QUESTIONS.filter(
+        (q) => q.examTopic && q.difficulty >= s.min - 1e-9 && q.difficulty <= s.max + 1e-9
+      ).length;
+      hint.textContent = state.feasible
+        ? `${rangeText} · ${targetText} · 范围内共 ${available} 题可用`
+        : state.reason;
+      hint.classList.toggle("is-warning", !state.feasible);
+    }
+  }
+
   function updateExamSelectionUI() {
     const src = getSelectedSource();
     const isRandom = src === "random";
     const isModel = src === "model";
+    const isExam = src === "exam";
+    const selectedBank = EXAM_BANKS.find((b) => b.key === src) || null;
+    const isFixedBank = Boolean(selectedBank);
     $("random-count-panel").classList.toggle("hidden", !isRandom);
     $("model-selector-panel").classList.toggle("hidden", !isModel);
+    $("exam-panel").classList.toggle("hidden", !isExam);
+    $("bank-count-panel").classList.toggle("hidden", !isFixedBank);
 
     let pool = ALL_QUESTIONS;
     let count = 0;
     let label = "";
+    let examConstraint = null;
 
     if (isRandom) {
       count = getRandomCount();
@@ -198,10 +466,34 @@
       count = getModelLimitCount(pool.length);
       const names = MODEL_CATEGORIES.filter((m) => selectedModels.has(m.key)).map((m) => m.label);
       label = names.length ? `模型专题: ${names.join("+")} (${count} 题)` : "请至少选择一个模型";
+    } else if (isExam) {
+      examConstraint = getExamConstraintState();
+      count = EXAM_TOTAL_QUESTIONS;
+      label = `EXAM 组卷 (${count} 题)`;
+      pool = ALL_QUESTIONS.filter(
+        (q) =>
+          q.examTopic &&
+          q.difficulty >= examConstraint.settings.min - 1e-9 &&
+          q.difficulty <= examConstraint.settings.max + 1e-9
+      );
+      if (!examConstraint.feasible) {
+        $("overview-qcount").textContent = `${count} 题`;
+        $("overview-avg-diff").textContent = "—";
+        $("overview-diff-range").textContent = "—";
+        $("btn-start-exam").textContent = "请调整 EXAM 难度设置";
+        $("btn-start-exam").disabled = true;
+        return;
+      }
     } else {
-      const bank = EXAM_BANKS.find((b) => b.key === src) || EXAM_BANKS[0];
+      const bank = selectedBank || EXAM_BANKS[0];
       pool = bank.questions;
-      count = pool.length;
+      const bankInput = $("bank-count-input");
+      if (bankInput) bankInput.max = String(pool.length);
+      const hint = $("bank-panel-hint");
+      if (hint) {
+        hint.textContent = `从 ${bank.label} 共 ${pool.length} 道题中不重复随机抽取（留空表示抽取全部）`;
+      }
+      count = getBankCount(pool.length);
       label = `${bank.label} (${count} 题)`;
     }
 
@@ -209,7 +501,7 @@
       $("overview-qcount").textContent = "0 题";
       $("overview-avg-diff").textContent = "—";
       $("overview-diff-range").textContent = "—";
-      $("btn-start-exam").textContent = "请至少选择一个模型";
+      $("btn-start-exam").textContent = isModel ? "请至少选择一个模型" : "当前题库暂无题目";
       $("btn-start-exam").disabled = true;
       return;
     }
@@ -221,8 +513,16 @@
     const maxDiff = Math.max(...diffs);
 
     $("overview-qcount").textContent = `${count} 题`;
-    $("overview-avg-diff").textContent = avgDiff.toFixed(2);
-    $("overview-diff-range").textContent = `${minDiff.toFixed(1)} ~ ${maxDiff.toFixed(1)}`;
+    if (isExam && examConstraint && examConstraint.settings.target !== null) {
+      $("overview-avg-diff").textContent = `目标 ${examConstraint.settings.target.toFixed(1)}`;
+    } else {
+      $("overview-avg-diff").textContent = avgDiff.toFixed(2);
+    }
+    if (isExam && examConstraint) {
+      $("overview-diff-range").textContent = `${examConstraint.settings.min.toFixed(1)} ~ ${examConstraint.settings.max.toFixed(1)}`;
+    } else {
+      $("overview-diff-range").textContent = `${minDiff.toFixed(1)} ~ ${maxDiff.toFixed(1)}`;
+    }
     $("btn-start-exam").textContent = `开始 ${label}`;
   }
 
@@ -291,17 +591,34 @@
   function renderHome() {
     showView("view-home");
     $("topbar-title").textContent = "Practice Exams · 测试 1–5";
-    $("topbar-pool-chip").textContent = `题库: ${EXAM_BANKS.length} 套试卷 · 共 ${ALL_QUESTIONS.length} 题`;
+    $("topbar-pool-chip").textContent = `题库: ${EXAM_BANKS.length} 个 · 共 ${ALL_QUESTIONS.length} 题`;
+
+    const totalCount = ALL_QUESTIONS.length;
+    const randomDesc = $("random-card-desc");
+    if (randomDesc) randomDesc.textContent = `全题库 ${totalCount} 题随机抽取`;
+    const modelDesc = $("model-card-desc");
+    if (modelDesc) modelDesc.textContent = `6 大模型分类筛选练习（含全部题库）`;
+    const randomHint = $("random-panel-hint");
+    if (randomHint) randomHint.textContent = `从全部题库共 ${totalCount} 道题中不重复随机抽取`;
+    const randomInput = $("random-count-input");
+    if (randomInput) randomInput.max = String(totalCount);
+    const modelInput = $("model-count-input");
+    if (modelInput) modelInput.max = String(totalCount);
 
     EXAM_BANKS.forEach((b) => {
       const el = $(`meta-${b.key}`);
       if (el) {
-        const avg = b.questions.reduce((s, q) => s + q.difficulty, 0) / (b.questions.length || 1);
-        el.textContent = `${b.questions.length} 题 · 均难 ${avg.toFixed(1)}`;
+        if (b.questions.length === 0) {
+          el.textContent = "0 题 · 待添加";
+        } else {
+          const avg = b.questions.reduce((s, q) => s + q.difficulty, 0) / b.questions.length;
+          el.textContent = `${b.questions.length} 题 · 均难 ${avg.toFixed(1)}`;
+        }
       }
     });
 
     renderModelSelectorGrid();
+    renderExamQuotaPanel();
     updateExamSelectionUI();
 
     const draft = loadDraft();
@@ -385,7 +702,7 @@
   }
 
   // Start / Resume Attempt
-  function startNewAttempt(overrideSource, overrideCount, overrideModels) {
+  function startNewAttempt(overrideSource, overrideCount, overrideModels, overrideExamSettings) {
     const modeInput = document.querySelector('input[name="quiz-mode"]:checked');
     const mode = modeInput ? modeInput.value : "exam";
     const sourceKey = overrideSource || getSelectedSource();
@@ -394,6 +711,8 @@
     let examLabel = "";
     let count = 0;
     let modelKeysUsed = null;
+    let examDistribution = null;
+    let examSettingsUsed = null;
 
     if (sourceKey === "random") {
       count = overrideCount || getRandomCount();
@@ -407,12 +726,31 @@
       drawn = shuffleArray(pool).slice(0, count);
       const names = MODEL_CATEGORIES.filter((m) => modelKeysUsed.includes(m.key)).map((m) => m.label);
       examLabel = `${names.join(" + ")} (${count}题)`;
+    } else if (sourceKey === "exam") {
+      const constraint = getExamConstraintState(overrideExamSettings);
+      if (!constraint.feasible) return;
+      count = overrideCount ? Math.min(overrideCount, ALL_QUESTIONS.length) : EXAM_TOTAL_QUESTIONS;
+      const draw = drawExamQuestions(count, constraint.settings);
+      if (draw.questions.length === 0) return;
+      drawn = draw.questions;
+      count = drawn.length;
+      examDistribution = draw.distribution;
+      examSettingsUsed = {
+        min: constraint.settings.min,
+        max: constraint.settings.max,
+        target: constraint.settings.target
+      };
+      examLabel = `EXAM 组卷 (${count}题 · SOA 官方权重)`;
     } else {
       const bank = EXAM_BANKS.find((b) => b.key === sourceKey) || EXAM_BANKS[0];
-      drawn = ALL_QUESTIONS.filter((q) => q.sourceKey === bank.key);
-      count = drawn.length;
-      examLabel = bank.label;
+      const pool = ALL_QUESTIONS.filter((q) => q.sourceKey === bank.key);
+      count = overrideCount ? Math.min(overrideCount, pool.length) : getBankCount(pool.length);
+      drawn = count >= pool.length ? pool.slice() : shuffleArray(pool).slice(0, count);
+      examLabel = `${bank.label} (${count}题)`;
     }
+
+    // 题目出现顺序：开启 = 完全随机打乱；关闭 = 按题库原始顺序排列
+    drawn = isRandomOrderEnabled() ? shuffleArray(drawn) : sortByOriginalOrder(drawn);
 
     activeQuestions = drawn;
     attempt = {
@@ -421,6 +759,8 @@
       examLabel,
       requestedCount: count,
       selectedModels: modelKeysUsed,
+      examDistribution,
+      examSettings: examSettingsUsed,
       questionUids: drawn.map((q) => q.uid),
       mode,
       startedAt: new Date().toISOString(),
@@ -888,6 +1228,53 @@
 
   $("model-count-input").addEventListener("input", updateExamSelectionUI);
 
+  $("bank-count-input").addEventListener("input", () => {
+    const val = $("bank-count-input").value;
+    document.querySelectorAll(".bank-preset-btn").forEach((b) => {
+      b.classList.toggle("active", b.dataset.count === val);
+    });
+    updateExamSelectionUI();
+  });
+
+  document.querySelectorAll(".bank-preset-btn").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      $("bank-count-input").value = btn.dataset.count;
+      document.querySelectorAll(".bank-preset-btn").forEach((b) => b.classList.toggle("active", b === btn));
+      updateExamSelectionUI();
+    });
+  });
+
+  $("order-random-toggle").addEventListener("change", updateExamSelectionUI);
+
+  ["exam-min-diff", "exam-max-diff", "exam-target-avg"].forEach((id) => {
+    const el = $(id);
+    if (el) {
+      el.addEventListener("input", () => {
+        renderExamQuotaPanel();
+        updateExamSelectionUI();
+      });
+    }
+  });
+
+  $("btn-exam-reset-diff").addEventListener("click", () => {
+    $("exam-min-diff").value = MIN_DIFFICULTY.toFixed(1);
+    $("exam-max-diff").value = MAX_DIFFICULTY.toFixed(1);
+    $("exam-target-avg").value = "";
+    renderExamQuotaPanel();
+    updateExamSelectionUI();
+  });
+
+  $("btn-theme-toggle").addEventListener("click", () => {
+    const current = document.documentElement.getAttribute("data-theme") === "dark" ? "dark" : "light";
+    const next = current === "dark" ? "light" : "dark";
+    applyTheme(next);
+    try {
+      localStorage.setItem(STORAGE_THEME_KEY, next);
+    } catch {
+      // ignore storage failures
+    }
+  });
+
   $("btn-start-exam").addEventListener("click", () => startNewAttempt());
   $("btn-resume-exam").addEventListener("click", resumeDraftAttempt);
   $("btn-home").addEventListener("click", () => {
@@ -900,7 +1287,7 @@
   $("btn-back-home").addEventListener("click", renderHome);
   $("btn-retake").addEventListener("click", () => {
     if (currentReport) {
-      startNewAttempt(currentReport.examKey, currentReport.requestedCount, currentReport.selectedModels);
+      startNewAttempt(currentReport.examKey, currentReport.requestedCount, currentReport.selectedModels, currentReport.examSettings);
     } else {
       renderHome();
     }
@@ -981,5 +1368,6 @@
     }
   });
 
+  initTheme();
   renderHome();
 })();

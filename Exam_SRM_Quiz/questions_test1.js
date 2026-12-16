@@ -420,7 +420,7 @@ window.PRACTICE_EXAM_1 = [
   },
   {
     id: 18,
-    topic: "6.2",
+    topic: "1.1",
     difficulty: 0.9,
     stem: `
       <p>Which of the following is an unsupervised learning technique?</p>
@@ -442,7 +442,7 @@ window.PRACTICE_EXAM_1 = [
   },
   {
     id: 19,
-    topic: "5.2",
+    topic: "1.1",
     difficulty: 2.2,
     stem: `
       <p>You are given the following statements:</p>
