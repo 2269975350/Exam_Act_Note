@@ -7,17 +7,44 @@
     { key: "test5", label: "测试 5", questions: window.PRACTICE_EXAM_5 || [] }
   ];
 
-  // Build unified pool with unique uid per question
+  const MODEL_CATEGORIES = [
+    { key: "linear_model", label: "Linear Model" },
+    { key: "glm", label: "GLM" },
+    { key: "time_series", label: "Time Series" },
+    { key: "decision_tree", label: "Decision Tree" },
+    { key: "pca", label: "PCA" },
+    { key: "clustering", label: "Clustering" }
+  ];
+
+  const MODEL_LABEL_MAP = Object.fromEntries(MODEL_CATEGORIES.map((m) => [m.key, m.label]));
+
+  function classifyQuestionModel(uid, topic) {
+    if (uid === "test2_16") return "clustering";
+    if (uid === "test5_18") return "decision_tree";
+    if (topic.startsWith("1.") || topic.startsWith("2.")) return "linear_model";
+    if (topic.startsWith("3.")) return "glm";
+    if (topic.startsWith("4.")) return "time_series";
+    if (topic.startsWith("5.")) return "decision_tree";
+    if (topic === "6.1") return "pca";
+    if (topic === "6.2") return "clustering";
+    return "linear_model";
+  }
+
+  // Build unified pool with unique uid and model category per question
   const ALL_QUESTIONS = [];
   const QUESTION_MAP = {};
   EXAM_BANKS.forEach((bank) => {
     bank.questions.forEach((q) => {
+      const uid = `${bank.key}_${q.id}`;
+      const modelKey = classifyQuestionModel(uid, q.topic);
       const enriched = {
         ...q,
-        uid: `${bank.key}_${q.id}`,
+        uid,
         origId: q.id,
         sourceKey: bank.key,
-        sourceLabel: bank.label
+        sourceLabel: bank.label,
+        modelKey,
+        modelLabel: MODEL_LABEL_MAP[modelKey]
       };
       ALL_QUESTIONS.push(enriched);
       QUESTION_MAP[enriched.uid] = enriched;
@@ -35,6 +62,7 @@
   let lastTickTs = null;
   let currentFilter = "all";
   let selectedHistoryIds = new Set();
+  let selectedModels = new Set(["linear_model"]);
 
   const $ = (id) => document.getElementById(id);
 
@@ -117,22 +145,76 @@
     return Math.min(val, ALL_QUESTIONS.length);
   }
 
+  function getModelLimitCount(poolLen) {
+    const raw = $("model-count-input").value.trim();
+    if (!raw) return poolLen;
+    const val = parseInt(raw, 10);
+    if (isNaN(val) || val < 1) return 1;
+    return Math.min(val, poolLen);
+  }
+
+  function renderModelSelectorGrid() {
+    const grid = $("model-checkbox-grid");
+    if (!grid) return;
+    grid.innerHTML = "";
+    MODEL_CATEGORIES.forEach((m) => {
+      const qs = ALL_QUESTIONS.filter((q) => q.modelKey === m.key);
+      const avg = qs.reduce((s, q) => s + q.difficulty, 0) / (qs.length || 1);
+      const labelEl = document.createElement("label");
+      labelEl.className = "model-check-option";
+      labelEl.innerHTML = `
+        <input type="checkbox" value="${m.key}" ${selectedModels.has(m.key) ? "checked" : ""} />
+        <div class="model-check-card">
+          <strong>${m.label}</strong>
+          <span>${qs.length} 题 · 均难 ${avg.toFixed(1)}</span>
+        </div>
+      `;
+      const cb = labelEl.querySelector("input");
+      cb.addEventListener("change", () => {
+        if (cb.checked) selectedModels.add(m.key);
+        else selectedModels.delete(m.key);
+        updateExamSelectionUI();
+      });
+      grid.appendChild(labelEl);
+    });
+  }
+
   function updateExamSelectionUI() {
     const src = getSelectedSource();
     const isRandom = src === "random";
+    const isModel = src === "model";
     $("random-count-panel").classList.toggle("hidden", !isRandom);
+    $("model-selector-panel").classList.toggle("hidden", !isModel);
 
     let pool = ALL_QUESTIONS;
-    let count = getRandomCount();
-    let label = `随机抽题 (${count} 题)`;
+    let count = 0;
+    let label = "";
 
-    if (!isRandom) {
+    if (isRandom) {
+      count = getRandomCount();
+      label = `随机抽题 (${count} 题)`;
+    } else if (isModel) {
+      pool = ALL_QUESTIONS.filter((q) => selectedModels.has(q.modelKey));
+      count = getModelLimitCount(pool.length);
+      const names = MODEL_CATEGORIES.filter((m) => selectedModels.has(m.key)).map((m) => m.label);
+      label = names.length ? `模型专题: ${names.join("+")} (${count} 题)` : "请至少选择一个模型";
+    } else {
       const bank = EXAM_BANKS.find((b) => b.key === src) || EXAM_BANKS[0];
       pool = bank.questions;
       count = pool.length;
       label = `${bank.label} (${count} 题)`;
     }
 
+    if (pool.length === 0) {
+      $("overview-qcount").textContent = "0 题";
+      $("overview-avg-diff").textContent = "—";
+      $("overview-diff-range").textContent = "—";
+      $("btn-start-exam").textContent = "请至少选择一个模型";
+      $("btn-start-exam").disabled = true;
+      return;
+    }
+
+    $("btn-start-exam").disabled = false;
     const diffs = pool.map((q) => q.difficulty);
     const avgDiff = diffs.reduce((a, b) => a + b, 0) / (diffs.length || 1);
     const minDiff = Math.min(...diffs);
@@ -219,6 +301,7 @@
       }
     });
 
+    renderModelSelectorGrid();
     updateExamSelectionUI();
 
     const draft = loadDraft();
@@ -302,7 +385,7 @@
   }
 
   // Start / Resume Attempt
-  function startNewAttempt(overrideSource, overrideCount) {
+  function startNewAttempt(overrideSource, overrideCount, overrideModels) {
     const modeInput = document.querySelector('input[name="quiz-mode"]:checked');
     const mode = modeInput ? modeInput.value : "exam";
     const sourceKey = overrideSource || getSelectedSource();
@@ -310,11 +393,20 @@
     let drawn = [];
     let examLabel = "";
     let count = 0;
+    let modelKeysUsed = null;
 
     if (sourceKey === "random") {
       count = overrideCount || getRandomCount();
       drawn = shuffleArray(ALL_QUESTIONS).slice(0, count);
       examLabel = `随机抽题 (${count}题)`;
+    } else if (sourceKey === "model") {
+      modelKeysUsed = overrideModels ? overrideModels.slice() : [...selectedModels];
+      const pool = ALL_QUESTIONS.filter((q) => modelKeysUsed.includes(q.modelKey));
+      if (pool.length === 0) return;
+      count = overrideCount ? Math.min(overrideCount, pool.length) : getModelLimitCount(pool.length);
+      drawn = shuffleArray(pool).slice(0, count);
+      const names = MODEL_CATEGORIES.filter((m) => modelKeysUsed.includes(m.key)).map((m) => m.label);
+      examLabel = `${names.join(" + ")} (${count}题)`;
     } else {
       const bank = EXAM_BANKS.find((b) => b.key === sourceKey) || EXAM_BANKS[0];
       drawn = ALL_QUESTIONS.filter((q) => q.sourceKey === bank.key);
@@ -328,6 +420,7 @@
       examKey: sourceKey,
       examLabel,
       requestedCount: count,
+      selectedModels: modelKeysUsed,
       questionUids: drawn.map((q) => q.uid),
       mode,
       startedAt: new Date().toISOString(),
@@ -395,6 +488,7 @@
     const seqNum = attempt.currentIndex + 1;
     $("q-title").textContent = `Question ${seqNum}`;
     $("q-source").textContent = `${q.sourceLabel} · #${q.origId}`;
+    $("q-model").textContent = q.modelLabel;
     $("q-topic").textContent = `Topic ${q.topic}`;
     const diffPill = $("q-diff");
     diffPill.textContent = `难度 ${q.difficulty.toFixed(1)}`;
@@ -523,6 +617,8 @@
         uid: q.uid,
         origId: q.origId,
         sourceLabel: q.sourceLabel,
+        modelKey: q.modelKey,
+        modelLabel: q.modelLabel,
         topic: q.topic,
         difficulty: q.difficulty,
         userAnswer: userAns,
@@ -669,7 +765,7 @@
     });
 
     if (filtered.length === 0) {
-      tbody.innerHTML = `<tr><td colspan="9" style="text-align:center; color:#64748b; padding:24px;">当前筛选条件下没有题目</td></tr>`;
+      tbody.innerHTML = `<tr><td colspan="10" style="text-align:center; color:#64748b; padding:24px;">当前筛选条件下没有题目</td></tr>`;
       return;
     }
 
@@ -682,9 +778,13 @@
           ? `<span class="status-pill status-wrong">✗ 答错</span>`
           : `<span class="status-pill status-unanswered">未答</span>`;
 
+      const qObj = QUESTION_MAP[d.uid];
+      const modelName = d.modelLabel || (qObj ? qObj.modelLabel : "—");
+
       tr.innerHTML = `
         <td><strong>#${seq}</strong> ${d.flagged ? "★" : ""}</td>
         <td><span class="topic-pill">${d.sourceLabel || "测试 1"} · #${d.origId || seq}</span></td>
+        <td><span class="model-pill">${modelName}</span></td>
         <td><span class="topic-pill">Topic ${d.topic}</span></td>
         <td><span class="diff-pill ${getDiffClass(d.difficulty)}">${d.difficulty.toFixed(1)}</span></td>
         <td class="mono">${formatDuration(d.timeSec)}</td>
@@ -709,6 +809,7 @@
 
     $("modal-q-title").textContent = `Question ${seqNum}`;
     $("modal-q-source").textContent = `${q.sourceLabel} · #${q.origId}`;
+    $("modal-q-model").textContent = q.modelLabel;
     $("modal-q-topic").textContent = `Topic ${q.topic}`;
     const diffEl = $("modal-q-diff");
     diffEl.textContent = `难度 ${q.difficulty.toFixed(1)}`;
@@ -771,7 +872,8 @@
     btn.addEventListener("click", () => {
       $("random-count-input").value = btn.dataset.count;
       document.querySelectorAll(".preset-btn").forEach((b) => b.classList.toggle("active", b === btn));
-      updateExamSelectionUI();
+      renderModelSelectorGrid();
+    updateExamSelectionUI();
     });
   });
 
@@ -780,8 +882,11 @@
     document.querySelectorAll(".preset-btn").forEach((b) => {
       b.classList.toggle("active", b.dataset.count === val);
     });
+    renderModelSelectorGrid();
     updateExamSelectionUI();
   });
+
+  $("model-count-input").addEventListener("input", updateExamSelectionUI);
 
   $("btn-start-exam").addEventListener("click", () => startNewAttempt());
   $("btn-resume-exam").addEventListener("click", resumeDraftAttempt);
@@ -795,7 +900,7 @@
   $("btn-back-home").addEventListener("click", renderHome);
   $("btn-retake").addEventListener("click", () => {
     if (currentReport) {
-      startNewAttempt(currentReport.examKey, currentReport.requestedCount);
+      startNewAttempt(currentReport.examKey, currentReport.requestedCount, currentReport.selectedModels);
     } else {
       renderHome();
     }

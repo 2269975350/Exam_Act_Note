@@ -107,7 +107,30 @@
                   <span>全题库 175 题随机抽取</span>
                 </div>
               </label>
+              <label class="exam-option">
+                <input type="radio" name="exam-source" value="model" />
+                <div class="exam-card model-card-entry">
+                  <strong>🎯 按模型专题组卷</strong>
+                  <span>6 大模型分类筛选练习</span>
+                </div>
+              </label>
             </div>
+          </div>
+
+          <!-- Model Category Selector Panel -->
+          <div id="model-selector-panel" class="random-panel hidden">
+            <div class="model-panel-header">
+              <div>
+                <strong>选择要考察的模型分类（可多选）</strong>
+                <p class="muted" style="margin:2px 0 0; font-size:13px;">将从所选模型对应的全部题目中组卷（默认包含所选模型的全部题目，顺序随机）</p>
+              </div>
+              <div class="custom-count-wrap">
+                <span class="muted" style="font-size:13px;">抽题上限:</span>
+                <input id="model-count-input" type="number" min="1" max="175" placeholder="全部" class="count-input" />
+                <span class="muted" style="font-size:13px;">题</span>
+              </div>
+            </div>
+            <div class="model-grid" id="model-checkbox-grid"></div>
           </div>
 
           <!-- Random Question Count Panel -->
@@ -237,6 +260,7 @@
             <div class="q-meta-left">
               <span id="q-title" class="q-title">Question 1</span>
               <span id="q-source" class="topic-pill">测试 1 · #1</span>
+              <span id="q-model" class="model-pill">Linear Model</span>
               <span id="q-topic" class="topic-pill">Topic 2.1</span>
               <span id="q-diff" class="diff-pill">难度 3.1</span>
             </div>
@@ -345,6 +369,7 @@
               <tr>
                 <th>题号</th>
                 <th>来源</th>
+                <th>模型分类</th>
                 <th>主题</th>
                 <th>难度</th>
                 <th>本题耗时</th>
@@ -369,6 +394,7 @@
         <div class="q-meta-left">
           <strong id="modal-q-title">Question 1</strong>
           <span id="modal-q-source" class="topic-pill">测试 1</span>
+          <span id="modal-q-model" class="model-pill">Linear Model</span>
           <span id="modal-q-topic" class="topic-pill">Topic</span>
           <span id="modal-q-diff" class="diff-pill">难度</span>
           <span id="modal-q-time" class="topic-pill mono">耗时 00:00</span>
