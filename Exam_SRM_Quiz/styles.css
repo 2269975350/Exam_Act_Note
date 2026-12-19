@@ -534,7 +534,8 @@ body {
 }
 
 .preset-btn,
-.bank-preset-btn {
+.bank-preset-btn,
+.wrong-pool-preset-btn {
   border: 1px solid var(--border-strong);
   background: var(--surface);
   color: var(--text);
@@ -547,10 +548,21 @@ body {
 }
 
 .preset-btn.active,
-.bank-preset-btn.active {
+.bank-preset-btn.active,
+.wrong-pool-preset-btn.active {
   background: var(--primary);
   border-color: var(--primary);
   color: #fff;
+}
+
+.exam-card.wrong-pool-card span {
+  color: var(--amber);
+  font-weight: 600;
+}
+
+.exam-card.wrong-pool-card.is-empty span {
+  color: var(--text-muted);
+  font-weight: 400;
 }
 
 /* Question order toggle */
@@ -788,15 +800,21 @@ body {
   color: #fff;
 }
 
+.nav-item.flagged {
+  border-color: var(--amber);
+  box-shadow: inset 0 0 0 1px var(--amber), 0 0 0 1px rgba(217, 119, 6, 0.18);
+  background-image: linear-gradient(135deg, transparent 62%, var(--amber-soft) 62%);
+}
+
 .nav-item.flagged::after {
-  content: '';
+  content: '⚑';
   position: absolute;
-  top: 3px;
-  right: 3px;
-  width: 6px;
-  height: 6px;
-  border-radius: 50%;
-  background: var(--amber);
+  top: -1px;
+  right: 2px;
+  font-size: 11px;
+  line-height: 1;
+  color: var(--amber);
+  font-weight: 700;
 }
 
 .nav-item.practice-correct {
@@ -829,6 +847,51 @@ body {
 .dot.current { background: var(--primary); }
 .dot.answered { background: #a5b4fc; }
 .dot.flagged { background: var(--amber); }
+
+.nav-tools {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin-top: 14px;
+  padding-top: 12px;
+  border-top: 1px solid var(--border);
+}
+
+.nav-tools .btn {
+  padding: 5px 10px;
+  font-size: 12.5px;
+}
+
+.nav-flag-filter {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 12.5px;
+  color: var(--text-muted);
+  cursor: pointer;
+  user-select: none;
+}
+
+.nav-empty {
+  grid-column: 1 / -1;
+  text-align: center;
+  color: var(--text-muted);
+  font-size: 12.5px;
+  padding: 10px 0;
+}
+
+.flag-toggle-btn {
+  border: 1px solid var(--border-strong);
+  transition: all 0.12s;
+}
+
+.flag-toggle-btn.flag-toggle-active {
+  border-color: var(--amber);
+  background: var(--amber-soft);
+  color: var(--amber);
+}
 
 /* Question Card */
 .question-card {
@@ -1236,6 +1299,24 @@ body {
 .modal-body {
   padding: 22px;
   overflow-y: auto;
+}
+
+.time-up-dialog {
+  max-width: 520px;
+}
+
+.time-up-message {
+  margin: 0 0 10px;
+  font-size: 15px;
+  line-height: 1.7;
+  color: var(--text);
+}
+
+.time-up-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 10px;
+  flex-wrap: wrap;
 }
 
 /* Responsive */

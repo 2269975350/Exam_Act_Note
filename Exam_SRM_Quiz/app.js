@@ -93,6 +93,19 @@
   const STORAGE_DRAFT_KEY = "srm_practice_draft_attempt_v2";
   const STORAGE_THEME_KEY = "srm_quiz_theme";
 
+  // SOA Exam SRM 实际考试时长：3.5 小时（12,600 秒）。
+  // 开发测试时可在 URL 上附加 ?timeLimitSec=10 临时缩短以验证时间到期提示。
+  const EXAM_TIME_LIMIT_SEC = (() => {
+    try {
+      const raw = new URLSearchParams(window.location.search).get("timeLimitSec");
+      const val = parseFloat(raw);
+      if (Number.isFinite(val) && val > 0) return val;
+    } catch {
+      // ignore invalid URL environments
+    }
+    return 12600;
+  })();
+
   // State
   let attempt = null; // active attempt object
   let activeQuestions = []; // ordered array of enriched questions for current attempt
@@ -102,6 +115,7 @@
   let currentFilter = "all";
   let selectedHistoryIds = new Set();
   let selectedModels = new Set(["linear_model"]);
+  let flaggedOnlyNav = false;
 
   const $ = (id) => document.getElementById(id);
 
@@ -170,6 +184,56 @@
 
   function clearDraft() {
     localStorage.removeItem(STORAGE_DRAFT_KEY);
+  }
+
+  // Error Pool & Mastery Score
+  // 遍历历史作答记录，以 uid 累计 correctCount / wrongCount。
+  // masteryScore = 0.5 * correctCount - wrongCount；
+  // 有过作答且 wrongCount > 0 且 masteryScore <= 0 的题目属于「未掌握错题」。
+  function getMasteryStats() {
+    const stats = {};
+    const history = loadHistory();
+    history.forEach((rec) => {
+      const details =
+        rec && rec.summary && Array.isArray(rec.summary.details) ? rec.summary.details : [];
+      details.forEach((d) => {
+        const uid = d && d.uid;
+        if (!uid || !QUESTION_MAP[uid]) return;
+        if (!stats[uid]) stats[uid] = { correctCount: 0, wrongCount: 0 };
+        if (d.isCorrect) stats[uid].correctCount += 1;
+        else stats[uid].wrongCount += 1;
+      });
+    });
+    const result = {};
+    Object.keys(stats).forEach((uid) => {
+      const s = stats[uid];
+      const masteryScore = 0.5 * s.correctCount - s.wrongCount;
+      result[uid] = {
+        uid,
+        correctCount: s.correctCount,
+        wrongCount: s.wrongCount,
+        masteryScore
+      };
+    });
+    return result;
+  }
+
+  function getWrongPoolQuestions() {
+    const mastery = getMasteryStats();
+    return ALL_QUESTIONS.filter((q) => {
+      const m = mastery[q.uid];
+      return Boolean(m) && m.wrongCount > 0 && m.masteryScore <= 0;
+    });
+  }
+
+  function getWrongPoolCount(poolLen) {
+    const input = $("wrong-pool-count-input");
+    if (!input) return poolLen;
+    const raw = input.value.trim();
+    if (!raw) return poolLen;
+    const val = parseInt(raw, 10);
+    if (isNaN(val) || val < 1) return 1;
+    return Math.min(val, poolLen);
   }
 
   // Theme (light / dark)
@@ -446,12 +510,25 @@
     const isRandom = src === "random";
     const isModel = src === "model";
     const isExam = src === "exam";
+    const isWrongPool = src === "wrong_pool";
     const selectedBank = EXAM_BANKS.find((b) => b.key === src) || null;
     const isFixedBank = Boolean(selectedBank);
     $("random-count-panel").classList.toggle("hidden", !isRandom);
     $("model-selector-panel").classList.toggle("hidden", !isModel);
     $("exam-panel").classList.toggle("hidden", !isExam);
     $("bank-count-panel").classList.toggle("hidden", !isFixedBank);
+    const wrongPoolPanel = $("wrong-pool-panel");
+    if (wrongPoolPanel) wrongPoolPanel.classList.toggle("hidden", !isWrongPool);
+
+    // 错题池题目数量实时显示在选项卡片上
+    const wrongPool = getWrongPoolQuestions();
+    const wrongPoolMeta = $("meta-wrong_pool");
+    if (wrongPoolMeta) {
+      wrongPoolMeta.textContent =
+        wrongPool.length > 0 ? `目前 ${wrongPool.length} 题待掌握` : "暂无待复习错题";
+    }
+    const wrongPoolCard = wrongPoolMeta ? wrongPoolMeta.closest(".wrong-pool-card") : null;
+    if (wrongPoolCard) wrongPoolCard.classList.toggle("is-empty", wrongPool.length === 0);
 
     let pool = ALL_QUESTIONS;
     let count = 0;
@@ -466,6 +543,19 @@
       count = getModelLimitCount(pool.length);
       const names = MODEL_CATEGORIES.filter((m) => selectedModels.has(m.key)).map((m) => m.label);
       label = names.length ? `模型专题: ${names.join("+")} (${count} 题)` : "请至少选择一个模型";
+    } else if (isWrongPool) {
+      pool = wrongPool;
+      const wrongInput = $("wrong-pool-count-input");
+      if (wrongInput) wrongInput.max = String(Math.max(1, pool.length));
+      const hint = $("wrong-pool-panel-hint");
+      if (hint) {
+        hint.textContent =
+          pool.length > 0
+            ? `错题池目前共 ${pool.length} 题待掌握；留空表示抽取全部。掌握度分数 = 0.5 × 答对次数 − 答错次数，连续答对使分数 > 0 后自动移出错题池`
+            : "错题池目前为空：完成测验后，答错且掌握度分数 ≤ 0 的题目会自动进入错题池";
+      }
+      count = getWrongPoolCount(pool.length);
+      label = `错题本练习 (${count} 题)`;
     } else if (isExam) {
       examConstraint = getExamConstraintState();
       count = EXAM_TOTAL_QUESTIONS;
@@ -501,7 +591,11 @@
       $("overview-qcount").textContent = "0 题";
       $("overview-avg-diff").textContent = "—";
       $("overview-diff-range").textContent = "—";
-      $("btn-start-exam").textContent = isModel ? "请至少选择一个模型" : "当前题库暂无题目";
+      $("btn-start-exam").textContent = isModel
+        ? "请至少选择一个模型"
+        : isWrongPool
+          ? "尚无待复习错题"
+          : "当前题库暂无题目";
       $("btn-start-exam").disabled = true;
       return;
     }
@@ -585,6 +679,35 @@
     diffEl.className = `diff-badge ${getDiffClass(q.difficulty)}`;
     $("tele-qtime").textContent = formatDuration(attempt.questionTimes[q.uid] || 0);
     $("tele-totaltime").textContent = formatDuration(attempt.totalTimeSec);
+    checkExamTimeUp();
+  }
+
+  // Exam Time-Up Alert（达到 SOA SRM 实际考试时长 3.5 小时时提示一次，不阻断计时与作答）
+  function getExamLimitLabel() {
+    if (Math.abs(EXAM_TIME_LIMIT_SEC - 12600) < 1e-6) return "3.5 小时";
+    return `${Math.round(EXAM_TIME_LIMIT_SEC)} 秒`;
+  }
+
+  function checkExamTimeUp() {
+    if (!attempt || attempt.hasShownTimeUpAlert) return;
+    if (attempt.totalTimeSec < EXAM_TIME_LIMIT_SEC) return;
+    attempt.hasShownTimeUpAlert = true;
+    saveDraft();
+    showTimeUpAlert();
+  }
+
+  function showTimeUpAlert() {
+    const msgEl = $("time-up-message");
+    if (msgEl) {
+      msgEl.textContent = `实际考试时间（${getExamLimitLabel()}）已结束，你可以选择立即交卷查看分析，或继续完成剩余题目。`;
+    }
+    const modal = $("time-up-modal");
+    if (modal) modal.classList.remove("hidden");
+  }
+
+  function hideTimeUpAlert() {
+    const modal = $("time-up-modal");
+    if (modal) modal.classList.add("hidden");
   }
 
   // Home View Rendering
@@ -726,6 +849,12 @@
       drawn = shuffleArray(pool).slice(0, count);
       const names = MODEL_CATEGORIES.filter((m) => modelKeysUsed.includes(m.key)).map((m) => m.label);
       examLabel = `${names.join(" + ")} (${count}题)`;
+    } else if (sourceKey === "wrong_pool") {
+      const wrongPool = getWrongPoolQuestions();
+      if (wrongPool.length === 0) return;
+      count = overrideCount ? Math.min(overrideCount, wrongPool.length) : getWrongPoolCount(wrongPool.length);
+      drawn = shuffleArray(wrongPool).slice(0, count);
+      examLabel = `错题本练习 (${count}题)`;
     } else if (sourceKey === "exam") {
       const constraint = getExamConstraintState(overrideExamSettings);
       if (!constraint.feasible) return;
@@ -769,7 +898,8 @@
       answers: {},
       flagged: {},
       questionTimes: {},
-      totalTimeSec: 0
+      totalTimeSec: 0,
+      hasShownTimeUpAlert: false
     };
 
     $("topbar-title").textContent = examLabel;
@@ -787,6 +917,16 @@
 
     activeQuestions = restored;
     attempt = draft;
+    // 兼容旧版本草稿：补齐可能缺失的字段
+    attempt.answers = attempt.answers || {};
+    attempt.questionTimes = attempt.questionTimes || {};
+    attempt.flagged = attempt.flagged || {};
+    attempt.totalTimeSec = Number.isFinite(attempt.totalTimeSec) ? attempt.totalTimeSec : 0;
+    attempt.hasShownTimeUpAlert = Boolean(attempt.hasShownTimeUpAlert);
+    attempt.currentIndex = Math.min(
+      Math.max(0, Number.isInteger(attempt.currentIndex) ? attempt.currentIndex : 0),
+      restored.length - 1
+    );
     $("topbar-title").textContent = attempt.examLabel || "继续测试";
     showView("view-quiz");
     renderQuestion();
@@ -798,10 +938,15 @@
     const grid = $("question-nav-grid");
     grid.innerHTML = "";
     let answeredCount = 0;
+    let flaggedCount = 0;
 
     activeQuestions.forEach((q, idx) => {
       const userAns = attempt.answers[q.uid];
       if (userAns) answeredCount++;
+      const isFlagged = Boolean(attempt.flagged && attempt.flagged[q.uid]);
+      if (isFlagged) flaggedCount++;
+
+      if (flaggedOnlyNav && !isFlagged) return;
 
       const btn = document.createElement("button");
       btn.className = "nav-item";
@@ -814,13 +959,42 @@
           btn.classList.add("answered");
         }
       }
-      if (attempt.flagged[q.uid]) btn.classList.add("flagged");
+      if (isFlagged) {
+        btn.classList.add("flagged");
+        btn.title = `第 ${idx + 1} 题（已标记待检查）`;
+      }
 
       btn.addEventListener("click", () => goToQuestion(idx));
       grid.appendChild(btn);
     });
 
+    if (grid.children.length === 0) {
+      const empty = document.createElement("div");
+      empty.className = "nav-empty";
+      empty.textContent = "暂无已标记题目";
+      grid.appendChild(empty);
+    }
+
+    const nextFlaggedBtn = $("btn-next-flagged");
+    if (nextFlaggedBtn) {
+      nextFlaggedBtn.disabled = flaggedCount === 0;
+      nextFlaggedBtn.textContent = flaggedCount > 0 ? `⚑ 下一标记题 (${flaggedCount})` : "⚑ 下一标记题";
+    }
+
     $("sidebar-answered").textContent = `${answeredCount}/${activeQuestions.length} 已答`;
+  }
+
+  function goToNextFlagged() {
+    if (!attempt) return;
+    const total = activeQuestions.length;
+    for (let step = 1; step <= total; step++) {
+      const idx = (attempt.currentIndex + step) % total;
+      const q = activeQuestions[idx];
+      if (attempt.flagged && attempt.flagged[q.uid]) {
+        goToQuestion(idx);
+        return;
+      }
+    }
   }
 
   function renderQuestion() {
@@ -834,9 +1008,15 @@
     diffPill.textContent = `难度 ${q.difficulty.toFixed(1)}`;
     diffPill.className = `diff-pill ${getDiffClass(q.difficulty)}`;
 
-    const isFlagged = Boolean(attempt.flagged[q.uid]);
-    $("flag-icon").textContent = isFlagged ? "★" : "☆";
-    $("btn-flag").classList.toggle("text-red", isFlagged);
+    const isFlagged = Boolean(attempt.flagged && attempt.flagged[q.uid]);
+    $("flag-icon").textContent = isFlagged ? "⚑" : "⚐";
+    const flagLabel = $("flag-label");
+    if (flagLabel) flagLabel.textContent = isFlagged ? "已标记 · 点击取消" : "标记待检查";
+    const flagBtn = $("btn-flag");
+    flagBtn.classList.toggle("text-red", isFlagged);
+    flagBtn.classList.toggle("flag-toggle-active", isFlagged);
+    flagBtn.setAttribute("aria-pressed", isFlagged ? "true" : "false");
+    flagBtn.title = isFlagged ? "取消本题的待检查标记" : "标记本题以便复查";
 
     const bodyEl = $("q-body");
     bodyEl.innerHTML = q.stem;
@@ -1246,6 +1426,25 @@
 
   $("order-random-toggle").addEventListener("change", updateExamSelectionUI);
 
+  const wrongPoolCountInput = $("wrong-pool-count-input");
+  if (wrongPoolCountInput) {
+    wrongPoolCountInput.addEventListener("input", () => {
+      const val = wrongPoolCountInput.value;
+      document.querySelectorAll(".wrong-pool-preset-btn").forEach((b) => {
+        b.classList.toggle("active", b.dataset.count === val);
+      });
+      updateExamSelectionUI();
+    });
+  }
+
+  document.querySelectorAll(".wrong-pool-preset-btn").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      if (wrongPoolCountInput) wrongPoolCountInput.value = btn.dataset.count;
+      document.querySelectorAll(".wrong-pool-preset-btn").forEach((b) => b.classList.toggle("active", b === btn));
+      updateExamSelectionUI();
+    });
+  });
+
   ["exam-min-diff", "exam-max-diff", "exam-target-avg"].forEach((id) => {
     const el = $(id);
     if (el) {
@@ -1304,7 +1503,33 @@
     }
   });
   $("btn-flag").addEventListener("click", toggleFlag);
+  const nextFlaggedBtn = $("btn-next-flagged");
+  if (nextFlaggedBtn) nextFlaggedBtn.addEventListener("click", goToNextFlagged);
+  const flaggedOnlyToggle = $("flagged-only-toggle");
+  if (flaggedOnlyToggle) {
+    flaggedOnlyToggle.checked = flaggedOnlyNav;
+    flaggedOnlyToggle.addEventListener("change", () => {
+      flaggedOnlyNav = flaggedOnlyToggle.checked;
+      if (attempt) renderNavGrid();
+    });
+  }
   $("btn-finish-exam").addEventListener("click", finishAttempt);
+
+  // Exam time-up modal actions
+  const timeUpContinueBtn = $("btn-timeup-continue");
+  if (timeUpContinueBtn) timeUpContinueBtn.addEventListener("click", hideTimeUpAlert);
+  const timeUpFinishBtn = $("btn-timeup-finish");
+  if (timeUpFinishBtn) {
+    timeUpFinishBtn.addEventListener("click", () => {
+      hideTimeUpAlert();
+      finishAttempt();
+    });
+  }
+  const timeUpModal = $("time-up-modal");
+  if (timeUpModal) {
+    const backdrop = timeUpModal.querySelector(".modal-backdrop");
+    if (backdrop) backdrop.addEventListener("click", hideTimeUpAlert);
+  }
   $("btn-export-json").addEventListener("click", exportReportJSON);
   $("history-select-all").addEventListener("change", (e) => {
     const history = loadHistory();
@@ -1351,6 +1576,8 @@
   document.addEventListener("keydown", (e) => {
     if ($("view-quiz").classList.contains("hidden") || !attempt) return;
     if (e.target.tagName === "INPUT" || e.target.tagName === "TEXTAREA") return;
+    const timeUpModalEl = $("time-up-modal");
+    if (timeUpModalEl && !timeUpModalEl.classList.contains("hidden")) return;
 
     const key = e.key.toUpperCase();
     const map = { "1": "A", "2": "B", "3": "C", "4": "D", "5": "E", A: "A", B: "B", C: "C", D: "D", E: "E" };

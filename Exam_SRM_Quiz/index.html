@@ -1,17 +1,21 @@
 <!DOCTYPE html>
 <html lang="zh-CN">
+
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Exam SRM · Practice Exams (测试1–5) 在线刷题与分析</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+SC:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+SC:wght@400;500;600;700&display=swap"
+    rel="stylesheet" />
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css" />
   <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
   <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js"></script>
   <link rel="stylesheet" href="styles.css" />
 </head>
+
 <body>
   <div id="app">
     <!-- Top Navigation Bar -->
@@ -49,7 +53,8 @@
         <div id="home-actions" class="topbar-right">
           <span class="meta-chip" id="topbar-pool-chip">题库: 5 套试卷 · 共 175 题</span>
         </div>
-        <button id="btn-theme-toggle" class="theme-toggle" type="button" title="切换到黑夜风格" aria-label="切换到黑夜风格" aria-pressed="false">🌙</button>
+        <button id="btn-theme-toggle" class="theme-toggle" type="button" title="切换到黑夜风格" aria-label="切换到黑夜风格"
+          aria-pressed="false">🌙</button>
       </div>
     </header>
 
@@ -62,7 +67,8 @@
           <p class="hero-desc">
             已收录 <strong>Practice Exam</strong> 文件夹中 <strong>测试1 ~ 测试5</strong> 的全部 175 道选择题。
             你可以选择任意一套完整试卷、开启<strong>随机抽题组卷</strong>从全部题库中抽取指定数量题目，或使用
-            <strong>EXAM 组卷</strong>按 SOA 官方主题权重抽取 35 道题进行测试。
+            <strong>EXAM 组卷</strong>按 SOA 官方主题权重抽取 35 道题进行测试。答错的题目会自动进入
+            <strong>错题本练习</strong>，连续答对掌握后自动移出。
           </p>
 
           <!-- Exam / Source Selector -->
@@ -107,7 +113,7 @@
               <label class="exam-option">
                 <input type="radio" name="exam-source" value="newbank" />
                 <div class="exam-card">
-                  <strong>随机题库</strong>
+                  <strong>CA题库</strong>
                   <span id="meta-newbank">71 题</span>
                 </div>
               </label>
@@ -137,6 +143,13 @@
                 <div class="exam-card model-card-entry">
                   <strong>🎯 按模型专题组卷</strong>
                   <span id="model-card-desc">6 大模型分类筛选练习</span>
+                </div>
+              </label>
+              <label class="exam-option">
+                <input type="radio" name="exam-source" value="wrong_pool" />
+                <div class="exam-card wrong-pool-card">
+                  <strong>📕 错题本练习</strong>
+                  <span id="meta-wrong_pool">目前 0 题待掌握</span>
                 </div>
               </label>
             </div>
@@ -179,7 +192,8 @@
               </div>
               <div class="exam-diff-field">
                 <label for="exam-target-avg">目标平均难度（可选）</label>
-                <input id="exam-target-avg" type="number" min="0" max="11" step="0.1" placeholder="不限定" class="count-input" />
+                <input id="exam-target-avg" type="number" min="0" max="11" step="0.1" placeholder="不限定"
+                  class="count-input" />
               </div>
               <button id="btn-exam-reset-diff" type="button" class="btn btn-secondary btn-sm">重置难度</button>
             </div>
@@ -225,6 +239,29 @@
                 </div>
                 <div class="custom-count-wrap">
                   <input id="bank-count-input" type="number" min="1" max="175" placeholder="全部" class="count-input" />
+                  <span class="muted">题</span>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Wrong Pool Panel (未掌握错题练习) -->
+          <div id="wrong-pool-panel" class="random-panel hidden">
+            <div class="random-panel-row">
+              <div>
+                <strong>错题本练习 · 从未掌握错题中抽题</strong>
+                <p class="muted" style="margin:2px 0 0; font-size:13px;" id="wrong-pool-panel-hint">
+                  错题池收录历史答错且掌握度分数 (0.5 × 答对次数 − 答错次数) ≤ 0 的题目；连续答对使分数 &gt; 0 后自动移出
+                </p>
+              </div>
+              <div class="random-controls">
+                <div class="preset-btns">
+                  <button type="button" class="wrong-pool-preset-btn active" data-count="">全部</button>
+                  <button type="button" class="wrong-pool-preset-btn" data-count="10">10 题</button>
+                  <button type="button" class="wrong-pool-preset-btn" data-count="20">20 题</button>
+                </div>
+                <div class="custom-count-wrap">
+                  <input id="wrong-pool-count-input" type="number" min="1" placeholder="全部" class="count-input" />
                   <span class="muted">题</span>
                 </div>
               </div>
@@ -299,7 +336,8 @@
             <p class="muted">每次交卷后会自动保存本次尝试的试卷来源、耗时、难度、答对/答错题目与正确率</p>
           </div>
           <div class="history-actions">
-            <button id="btn-delete-selected" class="btn btn-danger-outline btn-sm hidden">删除选中 (<span id="selected-history-count">0</span>)</button>
+            <button id="btn-delete-selected" class="btn btn-danger-outline btn-sm hidden">删除选中 (<span
+                id="selected-history-count">0</span>)</button>
             <button id="btn-clear-history" class="btn btn-ghost btn-sm hidden">全部删除</button>
           </div>
         </div>
@@ -342,6 +380,15 @@
           <span><i class="dot answered"></i>已答</span>
           <span><i class="dot flagged"></i>标记</span>
         </div>
+        <div class="nav-tools">
+          <button id="btn-next-flagged" class="btn btn-secondary btn-sm" type="button" title="跳转到下一道已标记题目">
+            ⚑ 下一标记题
+          </button>
+          <label class="nav-flag-filter" title="题号导航区仅显示已标记的题目">
+            <input id="flagged-only-toggle" type="checkbox" />
+            只看已标记
+          </label>
+        </div>
       </aside>
 
       <section class="quiz-main">
@@ -355,8 +402,9 @@
               <span id="q-diff" class="diff-pill">难度 3.1</span>
             </div>
             <div class="q-meta-right">
-              <button id="btn-flag" class="btn btn-ghost btn-sm" title="标记本题以便复查">
-                <span id="flag-icon">☆</span> 标记
+              <button id="btn-flag" class="btn btn-ghost btn-sm flag-toggle-btn" type="button"
+                aria-pressed="false" title="标记本题以便复查">
+                <span id="flag-icon">☆</span> <span id="flag-label">标记待检查</span>
               </button>
             </div>
           </div>
@@ -499,6 +547,28 @@
     </div>
   </div>
 
+  <!-- Exam Time-Up Alert Modal -->
+  <div id="time-up-modal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="time-up-title">
+    <div class="modal-backdrop"></div>
+    <div class="modal-dialog time-up-dialog">
+      <div class="modal-header">
+        <strong id="time-up-title">⏰ 实际考试时间已结束</strong>
+      </div>
+      <div class="modal-body">
+        <p id="time-up-message" class="time-up-message">
+          实际考试时间（3.5 小时）已结束，你可以选择立即交卷查看分析，或继续完成剩余题目。
+        </p>
+        <p class="muted" style="margin:0 0 18px; font-size:13px;">
+          提示只出现一次；计时会继续进行，选择「继续」不会影响你的作答与最终交卷。
+        </p>
+        <div class="time-up-actions">
+          <button id="btn-timeup-continue" class="btn btn-secondary" type="button">继续完成剩余题目</button>
+          <button id="btn-timeup-finish" class="btn btn-primary" type="button">立即交卷查看分析</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
   <script src="questions_test1.js"></script>
   <script src="questions_test2.js"></script>
   <script src="questions_test3.js"></script>
@@ -508,4 +578,5 @@
   <script src="questions_soa.js"></script>
   <script src="app.js"></script>
 </body>
+
 </html>
