@@ -679,6 +679,21 @@
     diffEl.className = `diff-badge ${getDiffClass(q.difficulty)}`;
     $("tele-qtime").textContent = formatDuration(attempt.questionTimes[q.uid] || 0);
     $("tele-totaltime").textContent = formatDuration(attempt.totalTimeSec);
+
+    // 超过实际考试时长后，在顶栏总耗时旁持续显示“已超时”标记
+    const isOvertime = attempt.totalTimeSec >= EXAM_TIME_LIMIT_SEC;
+    const totalTimePill = $("tele-totaltime").closest(".tele-pill");
+    if (totalTimePill) totalTimePill.classList.toggle("is-overtime", isOvertime);
+    const overtimeBadge = $("tele-overtime-badge");
+    if (overtimeBadge) {
+      overtimeBadge.classList.toggle("hidden", !isOvertime);
+      if (isOvertime) {
+        const limitLabel = getExamLimitLabel();
+        overtimeBadge.textContent = `已超过 ${limitLabel}`;
+        overtimeBadge.title = `已超过实际考试时间（${limitLabel}）`;
+      }
+    }
+
     checkExamTimeUp();
   }
 
@@ -745,7 +760,17 @@
     updateExamSelectionUI();
 
     const draft = loadDraft();
-    $("btn-resume-exam").classList.toggle("hidden", !draft);
+    const hasValidDraft = Boolean(
+      draft && Array.isArray(draft.questionUids) && draft.questionUids.length > 0
+    );
+    const resumeBtn = $("btn-resume-exam");
+    resumeBtn.classList.toggle("hidden", !hasValidDraft);
+    if (hasValidDraft) {
+      const answeredCount = Object.keys(draft.answers || {}).length;
+      resumeBtn.textContent = `继续上次未完成的尝试 · ${draft.examLabel || "未命名测验"} (${answeredCount}/${draft.questionUids.length} 已答)`;
+    } else {
+      resumeBtn.textContent = "继续上次未完成的尝试";
+    }
 
     const history = loadHistory();
     const validIds = new Set(history.map((h) => h.id));
@@ -1474,7 +1499,21 @@
     }
   });
 
-  $("btn-start-exam").addEventListener("click", () => startNewAttempt());
+  $("btn-start-exam").addEventListener("click", () => {
+    const draft = loadDraft();
+    const hasValidDraft = Boolean(
+      draft && Array.isArray(draft.questionUids) && draft.questionUids.length > 0
+    );
+    if (hasValidDraft) {
+      const answeredCount = Object.keys(draft.answers || {}).length;
+      const ok = confirm(
+        `你有一份未完成的测验「${draft.examLabel || "未命名测验"}」（已答 ${answeredCount}/${draft.questionUids.length} 题）。\n\n` +
+          "点击「确定」将放弃该草稿并开始新测验；点击「取消」返回，可改点「继续上次未完成的尝试」。"
+      );
+      if (!ok) return;
+    }
+    startNewAttempt();
+  });
   $("btn-resume-exam").addEventListener("click", resumeDraftAttempt);
   $("btn-home").addEventListener("click", () => {
     if (attempt) {
