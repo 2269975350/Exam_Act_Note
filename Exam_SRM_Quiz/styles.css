@@ -1006,6 +1006,7 @@ body {
 }
 
 .option-btn {
+  position: relative;
   display: flex;
   align-items: flex-start;
   gap: 14px;
@@ -1040,6 +1041,29 @@ body {
 .option-btn.wrong {
   border-color: var(--red);
   background: var(--red-soft);
+}
+
+/* 右键排除选项：一条横线划过选项内容，并弱化显示 */
+.option-btn.eliminated {
+  opacity: 0.6;
+}
+
+.option-btn.eliminated::after {
+  content: "";
+  position: absolute;
+  left: 52px;
+  right: 16px;
+  top: 50%;
+  height: 2px;
+  border-radius: 2px;
+  background: var(--red);
+  pointer-events: none;
+}
+
+.option-btn.eliminated .option-letter {
+  text-decoration: line-through;
+  text-decoration-color: var(--red);
+  text-decoration-thickness: 2px;
 }
 
 .option-letter {

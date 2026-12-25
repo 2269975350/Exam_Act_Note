@@ -734,7 +734,7 @@
   // Home View Rendering
   function renderHome() {
     showView("view-home");
-    $("topbar-title").textContent = "Practice Exams · 测试 1–5 + ASM 1–6";
+    $("topbar-title").textContent = "Practice Exams";
     $("topbar-pool-chip").textContent = `题库: ${EXAM_BANKS.length} 个 · 共 ${ALL_QUESTIONS.length} 题`;
 
     const totalCount = ALL_QUESTIONS.length;
@@ -928,6 +928,7 @@
       currentIndex: 0,
       answers: {},
       flagged: {},
+      eliminated: {},
       questionTimes: {},
       totalTimeSec: 0,
       hasShownTimeUpAlert: false
@@ -952,6 +953,7 @@
     attempt.answers = attempt.answers || {};
     attempt.questionTimes = attempt.questionTimes || {};
     attempt.flagged = attempt.flagged || {};
+    attempt.eliminated = attempt.eliminated || {};
     attempt.totalTimeSec = Number.isFinite(attempt.totalTimeSec) ? attempt.totalTimeSec : 0;
     attempt.hasShownTimeUpAlert = Boolean(attempt.hasShownTimeUpAlert);
     attempt.currentIndex = Math.min(
@@ -1056,22 +1058,30 @@
     const optionsEl = $("q-options");
     optionsEl.innerHTML = "";
     const selected = attempt.answers[q.uid];
+    const eliminatedForQ = attempt.eliminated && attempt.eliminated[q.uid] ? attempt.eliminated[q.uid] : {};
 
     Object.entries(q.options).forEach(([letter, text]) => {
+      const isEliminated = Boolean(eliminatedForQ[letter]);
       const btn = document.createElement("button");
       btn.className = "option-btn";
       if (selected === letter) btn.classList.add("selected");
+      if (isEliminated) btn.classList.add("eliminated");
 
       if (attempt.mode === "practice" && selected) {
         if (letter === q.answer) btn.classList.add("correct");
         else if (letter === selected && selected !== q.answer) btn.classList.add("wrong");
       }
 
+      btn.title = isEliminated ? "已排除 · 右键可恢复此选项" : "右键可排除此选项";
       btn.innerHTML = `
         <span class="option-letter">${letter}</span>
         <span class="option-content">${text}</span>
       `;
       btn.addEventListener("click", () => selectOption(letter));
+      btn.addEventListener("contextmenu", (e) => {
+        e.preventDefault();
+        toggleEliminate(q.uid, letter);
+      });
       optionsEl.appendChild(btn);
     });
     renderMath(optionsEl);
@@ -1101,6 +1111,23 @@
   function selectOption(letter) {
     const q = activeQuestions[attempt.currentIndex];
     attempt.answers[q.uid] = letter;
+    // 选中某选项时自动清除其排除线，避免「已排除却已选中」的矛盾状态
+    if (attempt.eliminated && attempt.eliminated[q.uid]) {
+      delete attempt.eliminated[q.uid][letter];
+      if (Object.keys(attempt.eliminated[q.uid]).length === 0) delete attempt.eliminated[q.uid];
+    }
+    saveDraft();
+    renderQuestion();
+  }
+
+  // 右键选项：切换「排除线」标记（按题目 uid + 选项字母保存，随草稿持久化）
+  function toggleEliminate(uid, letter) {
+    if (!attempt) return;
+    if (!attempt.eliminated) attempt.eliminated = {};
+    const eliminatedForQ = attempt.eliminated[uid] || (attempt.eliminated[uid] = {});
+    if (eliminatedForQ[letter]) delete eliminatedForQ[letter];
+    else eliminatedForQ[letter] = true;
+    if (Object.keys(eliminatedForQ).length === 0) delete attempt.eliminated[uid];
     saveDraft();
     renderQuestion();
   }
