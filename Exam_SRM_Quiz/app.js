@@ -1079,7 +1079,11 @@
         else if (letter === selected && selected !== q.answer) btn.classList.add("wrong");
       }
 
-      btn.title = isEliminated ? "已排除 · 右键可恢复此选项" : "右键可排除此选项";
+      btn.title = isEliminated
+        ? "已排除 · 右键可恢复此选项"
+        : selected === letter
+          ? "已选中 · 再次点击可取消选择"
+          : "右键可排除此选项";
       btn.innerHTML = `
         <span class="option-letter">${letter}</span>
         <span class="option-content" data-scope="opt:${letter}">${text}</span>
@@ -1120,11 +1124,16 @@
 
   function selectOption(letter) {
     const q = activeQuestions[attempt.currentIndex];
-    attempt.answers[q.uid] = letter;
-    // 选中某选项时自动清除其排除线，避免「已排除却已选中」的矛盾状态
-    if (attempt.eliminated && attempt.eliminated[q.uid]) {
-      delete attempt.eliminated[q.uid][letter];
-      if (Object.keys(attempt.eliminated[q.uid]).length === 0) delete attempt.eliminated[q.uid];
+    // 再次点击/按下已选中的选项时，取消选择，回到未作答状态
+    if (attempt.answers[q.uid] === letter) {
+      delete attempt.answers[q.uid];
+    } else {
+      attempt.answers[q.uid] = letter;
+      // 选中某选项时自动清除其排除线，避免「已排除却已选中」的矛盾状态
+      if (attempt.eliminated && attempt.eliminated[q.uid]) {
+        delete attempt.eliminated[q.uid][letter];
+        if (Object.keys(attempt.eliminated[q.uid]).length === 0) delete attempt.eliminated[q.uid];
+      }
     }
     saveDraft();
     renderQuestion();

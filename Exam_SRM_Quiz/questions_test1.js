@@ -619,37 +619,22 @@ window.PRACTICE_EXAM_1 = [
   {
     id: 26,
     topic: "6.1",
+    modelCategory: "pca",
     difficulty: 4.1,
     stem: `
-      <p>You are performing a principal component analysis on a data set with two continuous variables, $X_1$ and $X_2$. A scatter plot of the two variables is shown below:</p>
-      <div class="q-diagram">
-        <svg width="280" height="200" viewBox="0 0 280 200">
-          <rect x="40" y="10" width="220" height="155" fill="none" stroke="#334155" stroke-width="1.2"/>
-          <text x="150" y="192" text-anchor="middle" font-size="11" fill="#334155">X₁ (0 to 25)</text>
-          <text x="14" y="90" text-anchor="middle" font-size="11" fill="#334155" transform="rotate(-90 14 90)">X₂ (0 to 40)</text>
-          <!-- Sample cloud positively correlated -->
-          <g fill="none" stroke="#334155" stroke-width="1.1">
-            <circle cx="88" cy="118" r="2.2"/><circle cx="95" cy="110" r="2.2"/><circle cx="102" cy="122" r="2.2"/>
-            <circle cx="110" cy="128" r="2.2"/><circle cx="118" cy="95" r="2.2"/><circle cx="122" cy="108" r="2.2"/>
-            <circle cx="128" cy="114" r="2.2"/><circle cx="135" cy="84" r="2.2"/><circle cx="140" cy="102" r="2.2"/>
-            <circle cx="145" cy="109" r="2.2"/><circle cx="152" cy="88" r="2.2"/><circle cx="160" cy="70" r="2.2"/>
-            <circle cx="164" cy="96" r="2.2"/><circle cx="172" cy="78" r="2.2"/><circle cx="178" cy="92" r="2.2"/>
-            <circle cx="185" cy="82" r="2.2"/><circle cx="195" cy="74" r="2.2"/><circle cx="204" cy="94" r="2.2"/>
-            <circle cx="212" cy="68" r="2.2"/><circle cx="218" cy="75" r="2.2"/>
-          </g>
-        </svg>
-      </div>
-      <p>Which graph best represents the first principal component line?</p>
+      <p>You are performing a principal component analysis on a data set with two continuous variables, $X_1$ and $X_2$. A scatterplot of these two variables is shown below:</p>
+      <p><img src="images/ca_p002_pca_scatter.png" class="q-img" alt="scatter plot of X1 versus X2" /></p>
+      <p>Which of the following lines represents the second principal component for this data?</p>
     `,
     options: {
-      A: "Line with positive slope passing directly through the center of the data cloud",
-      B: "Vertical line at $X_1 \\approx 12.5$",
-      C: "Horizontal line at $X_2 \\approx 18$",
-      D: "Steep line from $(0,0)$ to $(25,40)$ passing above/below most points",
-      E: "Line with negative slope running perpendicular to the data cloud"
+      A: `<img src="images/ca_p003_optA.png" class="q-img" alt="Option A plot: positive-slope line through the center of the data cloud" />`,
+      B: `<img src="images/ca_p003_optB.png" class="q-img" alt="Option B plot: vertical line at X1 about 12.5" />`,
+      C: `<img src="images/ca_p003_optC.png" class="q-img" alt="Option C plot: horizontal line at X2 about 19" />`,
+      D: `<img src="images/ca_p003_optD.png" class="q-img" alt="Option D plot: diagonal line from (0,0) to (25,40)" />`,
+      E: `<img src="images/ca_p004_optE.png" class="q-img" alt="Option E plot: negative-slope line through the center of the data cloud" />`
     },
-    answer: "A",
-    explanation: "The first principal component maximizes variance along the main axis of the positively correlated cloud, passing through the sample mean $(\\bar{X}_1, \\bar{X}_2)$ with positive slope."
+    answer: "E",
+    explanation: `<p>The first principal component is the direction along which the data varies the most, which is the positive-slope line through the sample mean shown in (A). The second principal component must be perpendicular to the first and also pass through the sample mean, which is the negative-slope line shown in (E).</p>`
   },
   {
     id: 27,
@@ -828,9 +813,8 @@ window.PRACTICE_EXAM_1 = [
     difficulty: 4.3,
     stem: `
       <p>You are given the following unpruned decision tree:</p>
-      <div style="display:flex; gap:24px; flex-wrap:wrap; align-items:center;">
-        <div class="q-diagram">
-          <svg width="250" height="145" viewBox="0 0 250 145">
+      <div class="q-diagram">
+        <svg width="250" height="145" viewBox="0 0 250 145">
             <!-- Root split -->
             <line x1="65" y1="22" x2="170" y2="22" stroke="#0f172a" stroke-width="1.5"/>
             <line x1="65" y1="22" x2="65" y2="48" stroke="#0f172a" stroke-width="1.5"/>
@@ -861,17 +845,17 @@ window.PRACTICE_EXAM_1 = [
             <text x="230" y="122" text-anchor="middle" font-size="11">Z</text>
             <text x="230" y="138" text-anchor="middle" font-size="11" font-weight="700">58</text>
           </svg>
-        </div>
-        <table class="q-table">
-          <thead><tr><th>Node</th><th>RSS</th></tr></thead>
-          <tbody>
-            <tr><td>S</td><td>251</td></tr>
-            <tr><td>T</td><td>209</td></tr>
-            <tr><td>X</td><td>86</td></tr>
-          </tbody>
-        </table>
       </div>
-      <p>The RSS for the null model is 486. You use the cost complexity pruning algorithm with $\\alpha = 9$ to evaluate:</p>
+      <p>The values at each terminal node are the residual sums of squares (RSS) at that node. The table below gives the RSS at nodes S, T, and X if the tree was pruned at those nodes:</p>
+      <table class="q-table">
+        <thead><tr><th>Node</th><th>RSS</th></tr></thead>
+        <tbody>
+          <tr><td>S</td><td>251</td></tr>
+          <tr><td>T</td><td>209</td></tr>
+          <tr><td>X</td><td>86</td></tr>
+        </tbody>
+      </table>
+      <p>The RSS for the null model is 486. You use the cost complexity pruning algorithm with the tuning parameter, $\\alpha$, equal to 9 in order to evaluate the following pruning strategies:</p>
       <ol type="I">
         <li>No nodes pruned</li>
         <li>Prune node S only</li>
@@ -883,7 +867,15 @@ window.PRACTICE_EXAM_1 = [
     `,
     options: { A: "I", B: "II", C: "III", D: "IV", E: "V" },
     answer: "D",
-    explanation: "Minimize $\\text{RSS} + \\alpha|T|$ with $\\alpha=9$: I: $252+45=297$; II: $340+36=376$; III: $372+27=399$; IV: $260+36=296$; V: $348+27=375$. Strategy IV has the lowest cost (296)."
+    explanation: `<p>Minimize the cost-complexity objective $\\text{RSS} + \\alpha \\times (\\text{number of terminal nodes})$ with $\\alpha = 9$. The unpruned terminal RSS values are $82, 81, 11, 20, 58$ (sum $= 252$); pruning at S, T, or X replaces that subtree's leaves with a single leaf whose RSS is given in the table ($251, 209, 86$ respectively):</p>
+      <ul>
+        <li>I (5 leaves): $252 + 9(5) = 297$</li>
+        <li>II (prune S only, 4 leaves with RSS $251, 11, 20, 58$): $340 + 9(4) = 376$</li>
+        <li>III (prune T only, 3 leaves with RSS $82, 81, 209$): $372 + 9(3) = 399$</li>
+        <li>IV (prune X only, 4 leaves with RSS $82, 81, 11, 86$): $260 + 9(4) = 296$</li>
+        <li>V (prune S and X, 3 leaves with RSS $251, 11, 86$): $348 + 9(3) = 375$</li>
+      </ul>
+      <p>Strategy IV has the lowest cost ($296$), so option (D) is correct.</p>`
   },
   {
     id: 34,
@@ -892,30 +884,7 @@ window.PRACTICE_EXAM_1 = [
     stem: `
       <p>An ordinary least squares regression model is fit with the following model form: $E[Y_i] = \\beta_0 + \\beta_1 X_i$.</p>
       <p>After fitting the model, the following plot with the original data (points) and three sets of 95% intervals are provided:</p>
-      <div class="q-diagram">
-        <svg width="310" height="190" viewBox="0 0 310 190">
-          <rect x="35" y="12" width="260" height="150" fill="none" stroke="#0f172a" stroke-width="1.3"/>
-          <text x="165" y="180" text-anchor="middle" font-size="11">X</text>
-          <text x="16" y="88" text-anchor="middle" font-size="11" transform="rotate(-90 16 88)">Y</text>
-          <!-- Interval 1 (dashed, widest = PI) -->
-          <line x1="35" y1="108" x2="295" y2="18" stroke="#0f172a" stroke-width="1.6" stroke-dasharray="6,4"/>
-          <line x1="35" y1="148" x2="295" y2="58" stroke="#0f172a" stroke-width="1.6" stroke-dasharray="6,4"/>
-          <!-- Interval 2 (dotted, narrowest = CI) -->
-          <path d="M 35 120 Q 165 85 295 30" fill="none" stroke="#0f172a" stroke-width="1.6" stroke-dasharray="2,3"/>
-          <path d="M 35 138 Q 165 95 295 48" fill="none" stroke="#0f172a" stroke-width="1.6" stroke-dasharray="2,3"/>
-          <!-- Interval 3 (solid, parallel) -->
-          <line x1="35" y1="102" x2="295" y2="16" stroke="#0f172a" stroke-width="1.5"/>
-          <line x1="35" y1="154" x2="295" y2="68" stroke="#0f172a" stroke-width="1.5"/>
-          <!-- Legend -->
-          <rect x="205" y="114" width="84" height="42" fill="#fff" stroke="#334155" stroke-width="0.9"/>
-          <line x1="212" y1="125" x2="232" y2="125" stroke="#0f172a" stroke-width="1.4" stroke-dasharray="5,3"/>
-          <text x="237" y="128" font-size="9">Interval 1</text>
-          <line x1="212" y1="136" x2="232" y2="136" stroke="#0f172a" stroke-width="1.4" stroke-dasharray="2,2"/>
-          <text x="237" y="139" font-size="9">Interval 2</text>
-          <line x1="212" y1="147" x2="232" y2="147" stroke="#0f172a" stroke-width="1.4"/>
-          <text x="237" y="150" font-size="9">Interval 3</text>
-        </svg>
-      </div>
+      <p><img src="images/test1_q34_intervals.png" class="q-img" alt="Scatter plot with three sets of 95% intervals: dashed Interval 1, dotted Interval 2, solid Interval 3" /></p>
       <p>Let 'CI' be the 95% confidence interval for $E[Y_i]$, and let 'PI' be the 95% prediction interval for $Y_i$.<br/>
       Determine which one of the following best describes the intervals shown above.</p>
     `,
@@ -927,7 +896,9 @@ window.PRACTICE_EXAM_1 = [
       E: "Interval 1 = PI, Interval 3 = CI"
     },
     answer: "B",
-    explanation: "The 95% prediction interval (PI) is wider and captures ~95% of data points (Interval 1), whereas the 95% confidence interval (CI) for $E[Y_i]$ is narrowest near $\\bar{X}$ (Interval 2)."
+    explanation: `<p>The 95% prediction interval for an individual $Y_i$ is wider than the 95% confidence interval for $E[Y_i]$ at every $x$, because it includes both estimation uncertainty and the irreducible error variance $\\sigma^2$:</p>
+      <p>$\\text{CI}: \\hat{y} \\pm t s\\sqrt{1/n + (x-\\bar{x})^2/S_{xx}}, \\qquad \\text{PI}: \\hat{y} \\pm t s\\sqrt{1 + 1/n + (x-\\bar{x})^2/S_{xx}}$.</p>
+      <p>The dotted band (Interval 2) is the narrow curved band that pinches near $\\bar{x}$, so it is the CI for $E[Y_i]$. The dashed band (Interval 1) is the wider band that contains about 95% of the plotted points, so it is the PI. The solid wedge (Interval 3) is neither: it is narrower than the dotted band on the left and wider than the dashed band on the right.</p>`
   },
   {
     id: 35,
