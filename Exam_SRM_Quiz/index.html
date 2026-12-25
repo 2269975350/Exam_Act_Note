@@ -462,7 +462,7 @@
 
           <div class="q-footer">
             <button id="btn-prev" class="btn btn-secondary">← 上一题</button>
-            <div class="q-shortcuts muted">快捷键: A-E / 1-5 选答案 · ← / → 切题 · 右键选项排除/恢复</div>
+            <div class="q-shortcuts muted">快捷键: A-E / 1-5 选答案 · ← / → 切题 · 右键选项排除 · 划选文字高光</div>
             <button id="btn-next" class="btn btn-primary">下一题 →</button>
           </div>
         </div>
@@ -612,6 +612,16 @@
       </div>
     </div>
   </div>
+
+  <!-- Floating Highlight Button (appears on text selection in quiz view) -->
+  <button id="btn-highlight-selection" class="highlight-popover hidden" type="button"
+    title="高光选中文字" aria-label="高光选中文字">
+    <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2"
+      stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+      <path d="m9 11-6 6v3h9l3-3"></path>
+      <path d="m22 12-4.6 4.6a2 2 0 0 1-2.8 0l-5.2-5.2a2 2 0 0 1 0-2.8L14 4"></path>
+    </svg>
+  </button>
 
   <script src="questions_test1.js"></script>
   <script src="questions_test2.js"></script>

@@ -122,6 +122,7 @@
   let selectedHistoryIds = new Set();
   let selectedModels = new Set(["linear_model"]);
   let flaggedOnlyNav = false;
+  let pendingHighlight = null; // 划选文字后待高光/取消高光的位置信息
 
   const $ = (id) => document.getElementById(id);
 
@@ -628,6 +629,7 @@
 
   // View Switching
   function showView(viewId) {
+    hideHighlightPopover();
     ["view-home", "view-quiz", "view-report"].forEach((id) => {
       $(id).classList.toggle("hidden", id !== viewId);
     });
@@ -929,6 +931,7 @@
       answers: {},
       flagged: {},
       eliminated: {},
+      highlights: {},
       questionTimes: {},
       totalTimeSec: 0,
       hasShownTimeUpAlert: false
@@ -954,6 +957,7 @@
     attempt.questionTimes = attempt.questionTimes || {};
     attempt.flagged = attempt.flagged || {};
     attempt.eliminated = attempt.eliminated || {};
+    attempt.highlights = attempt.highlights || {};
     attempt.totalTimeSec = Number.isFinite(attempt.totalTimeSec) ? attempt.totalTimeSec : 0;
     attempt.hasShownTimeUpAlert = Boolean(attempt.hasShownTimeUpAlert);
     attempt.currentIndex = Math.min(
@@ -1031,6 +1035,7 @@
   }
 
   function renderQuestion() {
+    hideHighlightPopover();
     const q = activeQuestions[attempt.currentIndex];
     const seqNum = attempt.currentIndex + 1;
     $("q-title").textContent = `Question ${seqNum}`;
@@ -1052,8 +1057,10 @@
     flagBtn.title = isFlagged ? "取消本题的待检查标记" : "标记本题以便复查";
 
     const bodyEl = $("q-body");
+    bodyEl.dataset.scope = "body";
     bodyEl.innerHTML = q.stem;
     renderMath(bodyEl);
+    restoreHighlights(bodyEl, q.uid, "body");
 
     const optionsEl = $("q-options");
     optionsEl.innerHTML = "";
@@ -1075,7 +1082,7 @@
       btn.title = isEliminated ? "已排除 · 右键可恢复此选项" : "右键可排除此选项";
       btn.innerHTML = `
         <span class="option-letter">${letter}</span>
-        <span class="option-content">${text}</span>
+        <span class="option-content" data-scope="opt:${letter}">${text}</span>
       `;
       btn.addEventListener("click", () => selectOption(letter));
       btn.addEventListener("contextmenu", (e) => {
@@ -1085,6 +1092,9 @@
       optionsEl.appendChild(btn);
     });
     renderMath(optionsEl);
+    optionsEl.querySelectorAll("[data-scope]").forEach((el) => {
+      restoreHighlights(el, q.uid, el.dataset.scope);
+    });
 
     const fbEl = $("q-feedback");
     if (attempt.mode === "practice" && selected) {
@@ -1128,6 +1138,188 @@
     if (eliminatedForQ[letter]) delete eliminatedForQ[letter];
     else eliminatedForQ[letter] = true;
     if (Object.keys(eliminatedForQ).length === 0) delete attempt.eliminated[uid];
+    saveDraft();
+    renderQuestion();
+  }
+
+  // ===== 划选文字高光：拖拽选中 -> 浮动图标 -> 点击高光 / 再次操作取消高光 =====
+  function isHighlightExcludedNode(node) {
+    const parent = node.parentElement;
+    return !parent || Boolean(parent.closest("script, style, .katex-mathml"));
+  }
+
+  function getHighlightTextNodes(container) {
+    const nodes = [];
+    const walker = document.createTreeWalker(container, NodeFilter.SHOW_TEXT, {
+      acceptNode(node) {
+        if (!node.nodeValue) return NodeFilter.FILTER_REJECT;
+        return isHighlightExcludedNode(node) ? NodeFilter.FILTER_REJECT : NodeFilter.FILTER_ACCEPT;
+      }
+    });
+    while (walker.nextNode()) nodes.push(walker.currentNode);
+    return nodes;
+  }
+
+  function getVisibleTextLength(container) {
+    return getHighlightTextNodes(container).reduce((sum, node) => sum + node.nodeValue.length, 0);
+  }
+
+  // 计算边界点在容器可见文本中的字符偏移（忽略 KaTeX 隐藏的 MathML 文本）
+  function computeVisibleOffset(scopeEl, boundaryContainer, boundaryOffset) {
+    const pre = document.createRange();
+    pre.selectNodeContents(scopeEl);
+    pre.setEnd(boundaryContainer, boundaryOffset);
+    const holder = document.createElement("div");
+    holder.appendChild(pre.cloneContents());
+    return getVisibleTextLength(holder);
+  }
+
+  function unwrapHighlights(container) {
+    container.querySelectorAll("mark.user-highlight").forEach((mark) => {
+      const parent = mark.parentNode;
+      if (!parent) return;
+      while (mark.firstChild) parent.insertBefore(mark.firstChild, mark);
+      parent.removeChild(mark);
+    });
+    container.normalize();
+  }
+
+  function wrapVisibleTextRange(container, start, end) {
+    const nodes = getHighlightTextNodes(container);
+    let pos = 0;
+    for (const node of nodes) {
+      const len = node.nodeValue.length;
+      const nodeStart = pos;
+      const nodeEnd = pos + len;
+      pos = nodeEnd;
+      if (nodeEnd <= start || nodeStart >= end) continue;
+      const from = Math.max(0, start - nodeStart);
+      const to = Math.min(len, end - nodeStart);
+      let target = node;
+      if (from > 0) target = target.splitText(from);
+      if (to - from < target.nodeValue.length) target.splitText(to - from);
+      const mark = document.createElement("mark");
+      mark.className = "user-highlight";
+      target.parentNode.insertBefore(mark, target);
+      mark.appendChild(target);
+    }
+  }
+
+  function restoreHighlights(container, uid, scopeKey) {
+    unwrapHighlights(container);
+    const perQ = attempt.highlights && attempt.highlights[uid];
+    const ranges = perQ && perQ[scopeKey];
+    if (!Array.isArray(ranges) || ranges.length === 0) return;
+    const total = getVisibleTextLength(container);
+    let cursor = 0;
+    [...ranges]
+      .sort((a, b) => a.start - b.start)
+      .forEach((r) => {
+        const start = Math.max(cursor, r.start);
+        const end = Math.min(total, r.end);
+        if (end <= start) return;
+        cursor = end;
+        wrapVisibleTextRange(container, start, end);
+      });
+  }
+
+  function findHighlightScope(node) {
+    const el = node && node.nodeType === Node.ELEMENT_NODE ? node : node && node.parentElement;
+    if (!el) return null;
+    const scope = el.closest("[data-scope]");
+    if (!scope || !$("view-quiz").contains(scope)) return null;
+    return scope;
+  }
+
+  function hasHighlightOverlap(uid, scopeKey, start, end) {
+    const perQ = attempt.highlights && attempt.highlights[uid];
+    const ranges = perQ && perQ[scopeKey];
+    return Array.isArray(ranges) && ranges.some((r) => r.start < end && r.end > start);
+  }
+
+  function hideHighlightPopover() {
+    pendingHighlight = null;
+    const btn = $("btn-highlight-selection");
+    if (btn) btn.classList.add("hidden");
+  }
+
+  function showHighlightPopover(rect, uid, scopeKey, start, end, text) {
+    pendingHighlight = { uid, scopeKey, start, end, text };
+    const btn = $("btn-highlight-selection");
+    const size = 36;
+    let left = rect.left + rect.width / 2 - size / 2;
+    let top = rect.top - size - 8;
+    if (top < 8) top = rect.bottom + 8;
+    left = Math.max(8, Math.min(window.innerWidth - size - 8, left));
+    top = Math.max(8, Math.min(window.innerHeight - size - 8, top));
+    btn.style.left = `${left}px`;
+    btn.style.top = `${top}px`;
+    const active = hasHighlightOverlap(uid, scopeKey, start, end);
+    btn.classList.toggle("is-active", active);
+    btn.title = active ? "取消高光" : "高光选中文字";
+    btn.setAttribute("aria-label", btn.title);
+    btn.classList.remove("hidden");
+  }
+
+  function handleSelectionMouseUp() {
+    if (!attempt || $("view-quiz").classList.contains("hidden")) return;
+    const sel = window.getSelection();
+    if (!sel || sel.isCollapsed || sel.rangeCount === 0) {
+      hideHighlightPopover();
+      return;
+    }
+    const range = sel.getRangeAt(0);
+    const startScope = findHighlightScope(range.startContainer);
+    const endScope = findHighlightScope(range.endContainer);
+    if (!startScope || startScope !== endScope) {
+      hideHighlightPopover();
+      return;
+    }
+    const text = sel.toString().trim();
+    if (!text) {
+      hideHighlightPopover();
+      return;
+    }
+    const start = computeVisibleOffset(startScope, range.startContainer, range.startOffset);
+    const end = computeVisibleOffset(startScope, range.endContainer, range.endOffset);
+    if (end <= start) {
+      hideHighlightPopover();
+      return;
+    }
+    const q = activeQuestions[attempt.currentIndex];
+    if (!q) return;
+    showHighlightPopover(range.getBoundingClientRect(), q.uid, startScope.dataset.scope, start, end, text);
+  }
+
+  function subtractHighlightRanges(ranges, start, end) {
+    const out = [];
+    ranges.forEach((r) => {
+      if (r.end <= start || r.start >= end) {
+        out.push(r);
+        return;
+      }
+      if (r.start < start) out.push({ ...r, end: start, text: r.text.slice(0, start - r.start) });
+      if (r.end > end) out.push({ ...r, start: end, text: r.text.slice(end - r.start) });
+    });
+    return out;
+  }
+
+  function toggleSelectionHighlight() {
+    if (!pendingHighlight || !attempt) return;
+    const { uid, scopeKey, start, end, text } = pendingHighlight;
+    if (!attempt.highlights) attempt.highlights = {};
+    const perQ = attempt.highlights[uid] || (attempt.highlights[uid] = {});
+    const list = perQ[scopeKey] || [];
+    if (hasHighlightOverlap(uid, scopeKey, start, end)) {
+      const next = subtractHighlightRanges(list, start, end);
+      if (next.length) perQ[scopeKey] = next;
+      else delete perQ[scopeKey];
+      if (Object.keys(perQ).length === 0) delete attempt.highlights[uid];
+    } else {
+      list.push({ start, end, text });
+      perQ[scopeKey] = list;
+    }
+    hideHighlightPopover();
     saveDraft();
     renderQuestion();
   }
@@ -1644,6 +1836,21 @@
   document.querySelector("#review-modal .modal-backdrop").addEventListener("click", () => {
     $("review-modal").classList.add("hidden");
   });
+
+  // 划选文字高光交互
+  const highlightBtn = $("btn-highlight-selection");
+  highlightBtn.addEventListener("mousedown", (e) => e.preventDefault()); // 点击图标时保留划选状态
+  highlightBtn.addEventListener("click", toggleSelectionHighlight);
+  document.addEventListener("mouseup", (e) => {
+    if (e.button !== 0) return;
+    if (e.target.closest && e.target.closest("#btn-highlight-selection")) return;
+    handleSelectionMouseUp();
+  });
+  document.addEventListener("mousedown", (e) => {
+    if (!e.target.closest || !e.target.closest("#btn-highlight-selection")) hideHighlightPopover();
+  });
+  window.addEventListener("scroll", hideHighlightPopover, true);
+  window.addEventListener("resize", hideHighlightPopover);
 
   document.addEventListener("keydown", (e) => {
     if ($("view-quiz").classList.contains("hidden") || !attempt) return;

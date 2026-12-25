@@ -1131,6 +1131,43 @@ body {
   font-size: 12px;
 }
 
+/* 划选文字高光及浮动图标 */
+mark.user-highlight {
+  background: #fde047;
+  color: inherit;
+  padding: 0 2px;
+  border-radius: 3px;
+  box-decoration-break: clone;
+  -webkit-box-decoration-break: clone;
+}
+
+.highlight-popover {
+  position: fixed;
+  z-index: 60;
+  width: 36px;
+  height: 36px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+  border: none;
+  border-radius: 10px;
+  background: #1e293b;
+  color: #fff;
+  cursor: pointer;
+  box-shadow: 0 4px 14px rgba(15, 23, 42, 0.28);
+  transition: transform 0.12s, background 0.12s;
+}
+
+.highlight-popover:hover {
+  transform: translateY(-2px);
+  background: var(--primary);
+}
+
+.highlight-popover.is-active {
+  background: var(--amber);
+}
+
 /* Report View */
 .report-header {
   display: flex;
@@ -1461,4 +1498,9 @@ body {
 :root[data-theme="dark"] .option-content img.q-img,
 :root[data-theme="dark"] .q-feedback img.q-img {
   background: #fff;
+}
+
+:root[data-theme="dark"] mark.user-highlight {
+  background: rgba(250, 204, 21, 0.45);
+  color: #fef9c3;
 }
