@@ -4,7 +4,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Exam SRM · Practice Exams (测试1–5) 在线刷题与分析</title>
+  <title>Exam SRM · Practice Exams (测试1–5 + ASM 1–6) 在线刷题与分析</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link
@@ -23,7 +23,7 @@
       <div class="topbar-left">
         <button id="btn-home" class="brand-btn" title="返回首页">
           <span class="brand-badge">SRM</span>
-          <span class="brand-title" id="topbar-title">Practice Exams · 测试 1–5</span>
+          <span class="brand-title" id="topbar-title">Practice Exams · 测试 1–5 + ASM 1–6</span>
         </button>
       </div>
 
@@ -52,7 +52,7 @@
       <!-- Home / Report Actions -->
       <div class="topbar-right-group">
         <div id="home-actions" class="topbar-right">
-          <span class="meta-chip" id="topbar-pool-chip">题库: 5 套试卷 · 共 175 题</span>
+          <span class="meta-chip" id="topbar-pool-chip">题库: 13 个 · 共 527 题</span>
         </div>
         <button id="btn-theme-toggle" class="theme-toggle" type="button" title="切换到黑夜风格" aria-label="切换到黑夜风格"
           aria-pressed="false">🌙</button>
@@ -63,10 +63,11 @@
     <main id="view-home" class="container view">
       <section class="hero-card">
         <div class="hero-content">
-          <div class="hero-tag">SOA Exam SRM · 模拟测试 1–5</div>
+          <div class="hero-tag">SOA Exam SRM · 模拟测试 1–5 + ASM Sample 1–6</div>
           <h1>选择题练习与单次尝试分析系统</h1>
           <p class="hero-desc">
-            已收录 <strong>Practice Exam</strong> 文件夹中 <strong>测试1 ~ 测试5</strong> 的全部 175 道选择题。
+            已收录 <strong>Practice Exam</strong> 文件夹中 <strong>测试1 ~ 测试5</strong> 的全部 175 道选择题，
+            以及 <strong>ASM Sample</strong> 文件夹中 <strong>ASM 1 ~ ASM 6</strong> 的 210 道选择题（全题库共 527 题）。
             你可以选择任意一套完整试卷、开启<strong>随机抽题组卷</strong>从全部题库中抽取指定数量题目，或使用
             <strong>EXAM 组卷</strong>按 SOA 官方主题权重抽取 35 道题进行测试。答错的题目会自动进入
             <strong>错题本练习</strong>，连续答对掌握后自动移出。
@@ -112,6 +113,48 @@
                 </div>
               </label>
               <label class="exam-option">
+                <input type="radio" name="exam-source" value="asm1" />
+                <div class="exam-card">
+                  <strong>ASM 1</strong>
+                  <span id="meta-asm1">35 题</span>
+                </div>
+              </label>
+              <label class="exam-option">
+                <input type="radio" name="exam-source" value="asm2" />
+                <div class="exam-card">
+                  <strong>ASM 2</strong>
+                  <span id="meta-asm2">35 题</span>
+                </div>
+              </label>
+              <label class="exam-option">
+                <input type="radio" name="exam-source" value="asm3" />
+                <div class="exam-card">
+                  <strong>ASM 3</strong>
+                  <span id="meta-asm3">35 题</span>
+                </div>
+              </label>
+              <label class="exam-option">
+                <input type="radio" name="exam-source" value="asm4" />
+                <div class="exam-card">
+                  <strong>ASM 4</strong>
+                  <span id="meta-asm4">35 题</span>
+                </div>
+              </label>
+              <label class="exam-option">
+                <input type="radio" name="exam-source" value="asm5" />
+                <div class="exam-card">
+                  <strong>ASM 5</strong>
+                  <span id="meta-asm5">35 题</span>
+                </div>
+              </label>
+              <label class="exam-option">
+                <input type="radio" name="exam-source" value="asm6" />
+                <div class="exam-card">
+                  <strong>ASM 6</strong>
+                  <span id="meta-asm6">35 题</span>
+                </div>
+              </label>
+              <label class="exam-option">
                 <input type="radio" name="exam-source" value="newbank" />
                 <div class="exam-card">
                   <strong>CA题库</strong>
@@ -136,7 +179,7 @@
                 <input type="radio" name="exam-source" value="random" />
                 <div class="exam-card random-card">
                   <strong>🎲 随机抽题组卷</strong>
-                  <span id="random-card-desc">全题库 175 题随机抽取</span>
+                  <span id="random-card-desc">全题库 527 题随机抽取</span>
                 </div>
               </label>
               <label class="exam-option">
@@ -165,7 +208,7 @@
               </div>
               <div class="custom-count-wrap">
                 <span class="muted" style="font-size:13px;">抽题上限:</span>
-                <input id="model-count-input" type="number" min="1" max="175" placeholder="全部" class="count-input" />
+                <input id="model-count-input" type="number" min="1" max="527" placeholder="全部" class="count-input" />
                 <span class="muted" style="font-size:13px;">题</span>
               </div>
             </div>
@@ -217,7 +260,7 @@
                   <button type="button" class="preset-btn" data-count="50">50 题</button>
                 </div>
                 <div class="custom-count-wrap">
-                  <input id="random-count-input" type="number" min="1" max="175" value="20" class="count-input" />
+                  <input id="random-count-input" type="number" min="1" max="527" value="20" class="count-input" />
                   <span class="muted">题</span>
                 </div>
               </div>
@@ -239,7 +282,7 @@
                   <button type="button" class="bank-preset-btn" data-count="35">35 题</button>
                 </div>
                 <div class="custom-count-wrap">
-                  <input id="bank-count-input" type="number" min="1" max="175" placeholder="全部" class="count-input" />
+                  <input id="bank-count-input" type="number" min="1" max="527" placeholder="全部" class="count-input" />
                   <span class="muted">题</span>
                 </div>
               </div>
@@ -278,7 +321,7 @@
             <div>
               <strong>题目出现顺序随机</strong>
               <p class="muted" style="margin:2px 0 0; font-size:12.5px;">
-                开启：每次组卷后随机打乱题目出现顺序；关闭：题目按题库原始顺序出现（测试 1–5 为原试卷顺序）
+                开启：每次组卷后随机打乱题目出现顺序；关闭：题目按题库原始顺序出现（测试 1–5 与 ASM 1–6 为原试卷顺序）
               </p>
             </div>
           </div>
@@ -575,6 +618,12 @@
   <script src="questions_test3.js"></script>
   <script src="questions_test4.js"></script>
   <script src="questions_test5.js"></script>
+  <script src="questions_asm1.js"></script>
+  <script src="questions_asm2.js"></script>
+  <script src="questions_asm3.js"></script>
+  <script src="questions_asm4.js"></script>
+  <script src="questions_asm5.js"></script>
+  <script src="questions_asm6.js"></script>
   <script src="questions_new.js"></script>
   <script src="questions_soa.js"></script>
   <script src="app.js"></script>

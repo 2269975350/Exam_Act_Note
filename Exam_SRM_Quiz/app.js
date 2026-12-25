@@ -5,6 +5,12 @@
     { key: "test3", label: "测试 3", questions: window.PRACTICE_EXAM_3 || [] },
     { key: "test4", label: "测试 4", questions: window.PRACTICE_EXAM_4 || [] },
     { key: "test5", label: "测试 5", questions: window.PRACTICE_EXAM_5 || [] },
+    { key: "asm1", label: "ASM 1", questions: window.PRACTICE_EXAM_ASM1 || [] },
+    { key: "asm2", label: "ASM 2", questions: window.PRACTICE_EXAM_ASM2 || [] },
+    { key: "asm3", label: "ASM 3", questions: window.PRACTICE_EXAM_ASM3 || [] },
+    { key: "asm4", label: "ASM 4", questions: window.PRACTICE_EXAM_ASM4 || [] },
+    { key: "asm5", label: "ASM 5", questions: window.PRACTICE_EXAM_ASM5 || [] },
+    { key: "asm6", label: "ASM 6", questions: window.PRACTICE_EXAM_ASM6 || [] },
     { key: "newbank", label: "随机题库", questions: window.PRACTICE_EXAM_NEW || [] },
     { key: "soa_sample", label: "SOA Sample", questions: window.PRACTICE_EXAM_SOA || [] }
   ];
@@ -728,7 +734,7 @@
   // Home View Rendering
   function renderHome() {
     showView("view-home");
-    $("topbar-title").textContent = "Practice Exams · 测试 1–5";
+    $("topbar-title").textContent = "Practice Exams · 测试 1–5 + ASM 1–6";
     $("topbar-pool-chip").textContent = `题库: ${EXAM_BANKS.length} 个 · 共 ${ALL_QUESTIONS.length} 题`;
 
     const totalCount = ALL_QUESTIONS.length;
