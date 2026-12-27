@@ -54,7 +54,7 @@ window.PRACTICE_EXAM_ASM1 = [
   },
   {
     id: 8, topic: "2.6", modelCategory: "linear_model", difficulty: 5.5,
-    stem: `<p>A generalized linear model for automobile insurance with 40 observations has the following explanatory variables:</p><ul><li>SEX (male or female)</li><li>AGE (4 levels)</li><li>TYPE OF VEHICLE (sedan, coupe, SUV, van)</li><li>MILES DRIVEN (continuous variable)</li><li>USE (business, pleasure, farm)</li></ul><p>Model I includes all of these variables and an intercept. Model II is the same as Model I except that it excludes USE. You have the following statistics from these models:</p><table class="q-table"><thead><tr><th></th><th>Deviance</th><th>AIC</th></tr></thead><tbody><tr><td>Model I</td><td>23.12</td><td>58.81</td></tr><tr><td>Model II</td><td>62.61</td><td>62.61</td></tr></tbody></table><p>Using the likelihood ratio test, which of the following statements is correct?</p>`,
+    stem: `<p>A generalized linear model for automobile insurance with 40 observations has the following explanatory variables:</p><ul><li>SEX (male or female)</li><li>AGE (4 levels)</li><li>TYPE OF VEHICLE (sedan, coupe, SUV, van)</li><li>MILES DRIVEN (continuous variable)</li><li>USE (business, pleasure, farm)</li></ul><p>Model I includes all of these variables and an intercept. Model II is the same as Model I except that it excludes USE. You have the following statistics from these models:</p><table class="q-table"><thead><tr><th></th><th>Deviance</th><th>AIC</th></tr></thead><tbody><tr><td>Model I</td><td>23.12</td><td>58.81</td></tr><tr><td>Model II</td><td></td><td>62.61</td></tr></tbody></table><p>Using the likelihood ratio test, which of the following statements is correct?</p>`,
     options: {
       A: "Reject Model II at 0.5% significance.",
       B: "Reject Model II at 1.0% significance but not at 0.5% significance.",
@@ -63,7 +63,7 @@ window.PRACTICE_EXAM_ASM1 = [
       E: "Do not reject Model II at 5.0% significance."
     },
     answer: "C",
-    explanation: `USE has 3 levels, so Model II has 2 parameters fewer than Model I. The AIC penalty on Model II is 4 less than for Model I, so 3.80 less than for Model II; before the penalty, twice the negative loglikelihood of Model I is 7.80 less than for Model II. The critical values for chi-square with 2 degrees of freedom are 7.378 at 2.5% and 9.210 at 1%.`
+    explanation: `USE has 3 levels, so Model II has 2 fewer parameters than Model I. Since $AIC = -2\\ell + 2k$ (up to a constant), $AIC_{II} - AIC_{I} = 2(\\ell_{I} - \\ell_{II}) - 2(2) = 62.61 - 58.81 = 3.80$, giving the likelihood ratio statistic $2(\\ell_{I} - \\ell_{II}) = 7.80$. With 2 degrees of freedom, the critical values are 7.378 at 2.5% and 9.210 at 1%, so $7.378 < 7.80 < 9.210$: reject Model II at 2.5% significance but not at 1%. (Model II's deviance is not provided.)`
   },
   {
     id: 9, topic: "6.2", modelCategory: "clustering", difficulty: 4.5,
